@@ -1,4 +1,4 @@
-package com.tterrag.k9.mappings.mcp;
+package com.tterrag.k9.mappings.srg;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -92,6 +92,7 @@ public class SrgParser implements Parser<ZipFile, SrgMapping> {
                 if (staticMethods.contains(srg)) {
                     ret.setStatic(true);
                 }
+                return ret;
             default:
                 throw new IllegalArgumentException("Invalid type");
         }

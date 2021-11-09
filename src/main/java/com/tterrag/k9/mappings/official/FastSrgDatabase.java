@@ -6,11 +6,12 @@ import java.util.Map;
 
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.ListMultimap;
+import com.tterrag.k9.mappings.MappingDownloader;
 import com.tterrag.k9.mappings.MappingType;
 import com.tterrag.k9.mappings.NameType;
 import com.tterrag.k9.mappings.NoSuchVersionException;
-import com.tterrag.k9.mappings.mcp.SrgDatabase;
-import com.tterrag.k9.mappings.mcp.SrgMapping;
+import com.tterrag.k9.mappings.srg.SrgDatabase;
+import com.tterrag.k9.mappings.srg.SrgMapping;
 
 public class FastSrgDatabase extends SrgDatabase {
 
@@ -19,7 +20,7 @@ public class FastSrgDatabase extends SrgDatabase {
 
     public FastSrgDatabase(String mcver) throws NoSuchVersionException {
         super(mcver);
-    }    
+    }
 
     @Override
     protected boolean addMapping(SrgMapping mapping) {
