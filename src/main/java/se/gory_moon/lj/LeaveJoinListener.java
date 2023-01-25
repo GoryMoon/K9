@@ -8,12 +8,15 @@ import discord4j.core.event.domain.guild.MemberLeaveEvent;
 import discord4j.core.event.domain.guild.MemberUpdateEvent;
 import discord4j.core.object.audit.ActionType;
 import discord4j.core.object.audit.AuditLogEntry;
+import discord4j.core.object.audit.AuditLogPart;
 import discord4j.core.object.entity.Guild;
 import discord4j.core.object.entity.Member;
 import discord4j.core.object.entity.User;
 import discord4j.core.object.entity.channel.Channel;
 import discord4j.core.object.entity.channel.GuildChannel;
 import discord4j.core.object.entity.channel.TextChannel;
+import discord4j.core.spec.AuditLogQuerySpec;
+import discord4j.core.spec.MessageCreateSpec;
 import org.apache.commons.lang3.tuple.Pair;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -47,20 +50,21 @@ public enum LeaveJoinListener {
                 .filter($ -> !event.getUser().isBot() && logLeave.apply($.getId()))
                 .flatMap(guild -> getGuildChannel(guild).flatMap(channel -> Mono.just(Pair.of(guild, channel))))
                 .flatMap(pair -> Flux.merge(
-                        auditResponse(event.getUser(), pair.getRight(), pair.getLeft().getAuditLog(spec -> spec.setLimit(1).setActionType(ActionType.MEMBER_KICK))),
+                        auditResponse(event.getUser(), pair.getRight(), pair.getLeft().getAuditLog(AuditLogQuerySpec.builder().limit(1).actionType(ActionType.MEMBER_KICK).build())),
                         logLJEvent("`--`", "has left the server.", event.getUser(), pair.getRight())
                 ).then())
                 .thenReturn(event);
     }
 
-    private Mono<Void> auditResponse(User user, Channel guildChannel, Flux<AuditLogEntry> entryFlux) {
+    private Mono<Void> auditResponse(User user, Channel guildChannel, Flux<AuditLogPart> entryFlux) {
         return entryFlux
+                .flatMap(part -> Flux.fromIterable(part.getEntries()))
                 .filter(e -> user.getId().equals(e.getTargetId().orElse(null)))
                 .take(1)
                 .flatMap(entry -> {
                     if (guildChannel.getType() == Channel.Type.GUILD_TEXT) {
                         TextChannel channel = (TextChannel) guildChannel;
-                        return channel.createMessage(spec -> spec.setContent("<:monoFight1:798321394936053790><:monoFight2:798321437504438361>")).then();
+                        return channel.createMessage(MessageCreateSpec.builder().content("<:monoFight1:798321394936053790><:monoFight2:798321437504438361>").build()).then();
                     }
                     return Mono.empty();
                 }).then();
@@ -101,11 +105,11 @@ public enum LeaveJoinListener {
                         } else {
                             return Mono.empty();
                         }
-                        return channel.typeUntil(event.getMember().flatMap(member -> channel.createMessage(spec -> {
+                        return channel.typeUntil(event.getMember().flatMap(member -> {
                             String suffix = "`~~` '" + event.getOld().map(Member::getDisplayName).orElse(member.getUsername()) + "'";
                             String postfix = newName + member.getNicknameMention() + "(" + member.getUsername() + "#" + member.getDiscriminator() + ")";
-                            spec.setContent(suffix + message + postfix);
-                        }))).then();
+                            return channel.createMessage(MessageCreateSpec.builder().content(suffix + message + postfix).build());
+                        })).then();
                     }
                     return Mono.empty();
                 })

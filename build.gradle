@@ -19,7 +19,7 @@ def repo = grgit.open(dir: project.projectDir)
 if (System.getenv('BUILD_NUMBER') != null) {
     version += ".${System.getenv('BUILD_NUMBER')}"
 } else {
-    version += ".367-custom" // Increment https://ci.tterrag.com/job/K9/
+    version += ".373-custom" // Increment https://ci.tterrag.com/job/K9/
 }
 
 tasks.withType(JavaCompile) {
@@ -54,8 +54,7 @@ shadowJar {
 
 repositories {
     mavenCentral()
-	jcenter()
-	maven {
+    maven {
 		url "https://oss.sonatype.org/content/repositories/snapshots/"
 	}
 }
@@ -64,22 +63,22 @@ dependencies {
     implementation 'com.discord4j:discord4j-core:3.3.0-SNAPSHOT'
     implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.10.0'
     implementation 'org.pircbotx:pircbotx:2.3-SNAPSHOT'
-    implementation 'org.jsoup:jsoup:1.11.3'
-    implementation 'com.google.code.gson:gson:2.8.5'
-    implementation 'com.google.guava:guava:27.1-jre'
+    implementation 'org.jsoup:jsoup:1.15.3'
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'com.google.guava:guava:31.1-jre'
     implementation 'com.github.ben-manes.caffeine:caffeine:2.8.0'
     implementation 'it.unimi.dsi:fastutil:8.2.2'
-    implementation 'ch.qos.logback:logback-classic:1.2.3'
-    implementation "com.beust:jcommander:1.72"
+    implementation 'ch.qos.logback:logback-classic:1.4.5'
+    implementation "com.beust:jcommander:1.82"
     implementation 'net.jodah:typetools:0.6.1'
-    implementation 'commons-io:commons-io:2.6'
+    implementation 'commons-io:commons-io:2.11.0'
     implementation 'org.jruby:jruby-complete:9.2.7.0'
     implementation 'org.clojure:clojure:1.7.0'
     implementation 'org.clojure:math.numeric-tower:0.0.4'
     implementation fileTree(dir: 'libs', include:'*.jar')
     
-    compileOnly 'org.projectlombok:lombok:1.18.8'
-    annotationProcessor 'org.projectlombok:lombok:1.18.22'
+    compileOnly 'org.projectlombok:lombok:1.18.24'
+    annotationProcessor 'org.projectlombok:lombok:1.18.24'
 
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 }

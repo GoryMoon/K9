@@ -1,44 +1,32 @@
 package com.tterrag.k9.commands.api;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-import java.util.regex.Matcher;
-
 import com.tterrag.k9.K9;
 import com.tterrag.k9.commands.CommandControl;
 import com.tterrag.k9.util.BakedMessage;
-import com.tterrag.k9.util.Monos;
-import com.tterrag.k9.util.Patterns;
-import com.tterrag.k9.util.annotation.NonNull;
-import com.tterrag.k9.util.annotation.NonNullFields;
-import com.tterrag.k9.util.annotation.NonNullMethods;
-import com.tterrag.k9.util.annotation.NonNullParams;
-import com.tterrag.k9.util.annotation.Nullable;
-
+import com.tterrag.k9.util.annotation.*;
+import discord4j.common.util.Snowflake;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.domain.message.MessageCreateEvent;
 import discord4j.core.object.entity.Guild;
 import discord4j.core.object.entity.Member;
 import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.User;
-import discord4j.core.object.entity.channel.Channel;
-import discord4j.core.object.entity.channel.GuildChannel;
 import discord4j.core.object.entity.channel.MessageChannel;
-import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.core.spec.legacy.LegacyEmbedCreateSpec;
 import discord4j.rest.util.AllowedMentions;
-import discord4j.common.util.Snowflake;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.With;
-import lombok.experimental.Wither;
 import reactor.core.Disposable;
 import reactor.core.publisher.Mono;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 @Getter
 @NonNullFields
