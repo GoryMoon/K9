@@ -1,13 +1,12 @@
 package com.tterrag.k9;
 
 import java.io.File;
-import java.io.FilePermission;
 import java.io.IOException;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.security.AccessControlException;
-import java.security.AccessController;
-import java.security.Policy;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -16,8 +15,6 @@ import java.util.function.Function;
 
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.Parameter;
-import com.google.common.base.Charsets;
-import com.google.common.io.Files;
 import com.tterrag.k9.commands.api.CommandRegistrar;
 import com.tterrag.k9.listeners.CommandListener;
 import com.tterrag.k9.listeners.IncrementListener;
@@ -38,6 +35,7 @@ import discord4j.core.DiscordClientBuilder;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.EventDispatcher;
 import discord4j.core.event.ReplayingEventDispatcher;
+import discord4j.core.event.domain.Event;
 import discord4j.core.event.domain.lifecycle.ReadyEvent;
 import discord4j.core.event.domain.message.MessageCreateEvent;
 import discord4j.core.event.domain.message.ReactionAddEvent;
@@ -89,12 +87,10 @@ public class K9 {
         Objects.requireNonNull(policy, () -> "Could not find policy resource at " + policyPath);
 
         System.setProperty("java.security.policy", policy.toString());
-        Policy.getPolicy().refresh();
 
-        try {
-            AccessController.checkPermission(new FilePermission(".", "read"));
-        } catch (AccessControlException e) {
-            throw new RuntimeException("Invalid policy settings!", e);
+        Path currentDir = Paths.get(".");
+        if (!Files.isReadable(currentDir)) {
+            throw new RuntimeException("Cannot read current working directory: " + currentDir.toAbsolutePath());
         }
         
         String protocol = K9.class.getResource("").getProtocol();
@@ -118,7 +114,7 @@ public class K9 {
 
     private static long initialConnectionTime;
 
-    public K9(Arguments args) {
+    private K9(Arguments args) {
         this.args = args;
         this.client = DiscordClientBuilder.create(args.authKey)
                 .build();
@@ -152,11 +148,11 @@ public class K9 {
                     log.info("Bot connected, starting up...");
                     log.info("Connected to {} guilds.", e.getGuilds().size());
                 })
-                .map(e -> e.getClient())
+                .map(Event::getClient)
                 .flatMap(c -> Mono.zip( // These actions could be slow, so run them in parallel
                     c.getGuilds() // Print all connected guilds
                         .collectList()
-                        .doOnNext(guilds -> guilds.forEach(g -> log.info("\t" + g.getName()))),
+                        .doOnNext(guilds -> guilds.forEach(g -> log.info("\t{}", g.getName()))),
                     c.getSelf() // Set initial presence
                         .map(u ->"@" + u.getUsername() + " help")
                         .flatMap(s -> c.updatePresence(ClientPresence.online(ClientActivity.playing(s))))
@@ -247,10 +243,14 @@ public class K9 {
             File head = Paths.get(".git", "HEAD").toFile();
             if (head.exists()) {
                 try {
-                    String refpath = Files.asCharSource(head, Charsets.UTF_8).readFirstLine().replace("ref: ", "");
+                    String line = com.google.common.io.Files.asCharSource(head, StandardCharsets.UTF_8).readFirstLine();
+                    assert line != null;
+                    String refpath = line.replace("ref: ", "");
                     File ref = head.toPath().getParent().resolve(refpath).toFile();
-                    String hash = Files.asCharSource(ref, Charsets.UTF_8).readFirstLine();
-                    ver = "DEV " + hash.substring(0, 8);
+                    String hash = com.google.common.io.Files.asCharSource(ref, StandardCharsets.UTF_8).readFirstLine();
+                    if (hash != null) {
+                        ver = "DEV " + hash.substring(0, 8);
+                    }
                 } catch (IOException e) {
                     log.error("Could not load version from git data: ", e);
                     ver = "DEV";
@@ -259,7 +259,7 @@ public class K9 {
                 ver = "DEV (no HEAD)";
             }
         }
-        return ver;
+        return ver != null ? ver : "unknown";
     }
     
     public boolean isAdmin(Snowflake id) {

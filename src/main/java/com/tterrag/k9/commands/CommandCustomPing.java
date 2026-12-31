@@ -42,6 +42,8 @@ import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.User;
 import discord4j.core.object.entity.channel.PrivateChannel;
 import discord4j.core.object.entity.channel.TextChannel;
+import discord4j.core.spec.EmbedCreateFields;
+import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.rest.http.client.ClientException;
 import discord4j.rest.util.Permission;
 import lombok.RequiredArgsConstructor;
@@ -96,7 +98,7 @@ public class CommandCustomPing extends CommandPersisted<ConcurrentHashMap<Long, 
             ListMultimap<Long, CustomPing> pings = ArrayListMultimap.create();
             CommandCustomPing.this.getPingsForGuild(guild).forEach(pings::putAll);
             return Flux.fromIterable(pings.entries())
-                .filter(e -> e.getKey().longValue() != author.getId().asLong())
+                .filter(e -> e.getKey() != author.getId().asLong())
                 .filterWhen(e -> guild.getMemberById(Snowflake.of(e.getKey()))
                         .flatMap(owner -> canViewChannel(guild, owner.getId(), channel))
                         // If owner is missing, remove this ping
@@ -139,10 +141,12 @@ public class CommandCustomPing extends CommandPersisted<ConcurrentHashMap<Long, 
         }
         
         private Mono<Message> sendPingMessage(PrivateChannel dm, Member author, Message original, Guild from, String pingText) {
-            return dm.createMessage(m -> m.setEmbed(embed -> embed
-                .setAuthor("New ping from: " + author.getDisplayName(), author.getAvatarUrl(), null)
-                .addField(pingText, original.getContent().isEmpty() ? "[Embed]" : original.getContent(), false)
-                .addField("Link", String.format("https://discord.com/channels/%d/%d/%d", from.getId().asLong(), original.getChannelId().asLong(), original.getId().asLong()), false)));
+            return dm.createMessage().withEmbeds(EmbedCreateSpec.create()
+                .withAuthor(EmbedCreateFields.Author.of("New ping from: " + author.getDisplayName(), author.getAvatarUrl(), null))
+                .withFields(
+                        EmbedCreateFields.Field.of(pingText, original.getContent().isEmpty() ? "[Embed]" : original.getContent(), false),
+                        EmbedCreateFields.Field.of("Link", String.format("https://discord.com/channels/%d/%d/%d", from.getId().asLong(), original.getChannelId().asLong(), original.getId().asLong()), false)
+                ));
         }
     }
     
@@ -234,7 +238,7 @@ public class CommandCustomPing extends CommandPersisted<ConcurrentHashMap<Long, 
             return storage.get(ctx)
                       .map(data -> data.computeIfAbsent(authorId, $ -> Collections.synchronizedList(new ArrayList<>())))
                       .map(pings -> pings.isEmpty()
-                              ? Mono.justOrEmpty(ctx.getAuthor())
+                              ? Mono.justOrEmpty(ctx.getAuthor().toOptional())
                                     .flatMap(User::getPrivateChannel)
                                     .flatMap(c -> ctx.getGuild().flatMap(g -> c.createMessage("You just added your first ping for **" + g.getName() + "**. This is a test message to be sure that you are able to receive DMs from there.")))
                                     .onErrorResume(IS_403_ERROR, t -> ctx.error("Could not send test DM, make sure you allow DMs from this guild!"))

@@ -3,58 +3,56 @@ package com.tterrag.k9.util;
 import java.io.InputStream;
 
 import com.tterrag.k9.util.annotation.Nullable;
-
 import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.channel.MessageChannel;
+import discord4j.core.spec.EmbedCreateSpec;
+import discord4j.core.spec.MessageCreateFields;
+import discord4j.core.spec.MessageCreateSpec;
+import discord4j.core.spec.MessageEditSpec;
+import discord4j.discordjson.possible.Possible;
 import discord4j.rest.util.AllowedMentions;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.experimental.Wither;
+import lombok.*;
 import reactor.core.publisher.Mono;
 
+@With
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-@Wither
 @Getter
 public class BakedMessage {
 
     @Nullable
-	private final String content;
+    private final String content;
     @Nullable
-	private final EmbedCreator.EmbedBuilder embed;
+    private final EmbedCreateSpec.Builder embed;
     @Nullable
     private final InputStream file;
     private final String fileName;
-	private final boolean tts;
+    private final boolean tts;
 
-	public BakedMessage() {
-		this(null, null, null, "", false);
-	}
+    public BakedMessage() {
+        this(null, null, null, "", false);
+    }
 
     public Mono<Message> send(MessageChannel channel) {
-        return channel.createMessage(m -> {
-            m.setAllowedMentions(AllowedMentions.builder().build());
-            if (content != null) {
-                m.setContent(content);
-            }
-            if (embed != null) {
-                m.setEmbed(embed.build());
-            }
-            if (file != null) {
-                m.addFile(fileName == null ? "unknown.png" : fileName, file);
-            }
-            m.setTts(tts);
-        });
-	}
-	
-	public Mono<Message> update(Message message) {
-        return message.edit(m -> {
-            if (content != null) {
-                m.setContent(content);
-            }
-            if (embed != null) {
-                m.setEmbed(embed.build());
-            }
-        });
+        var builder = MessageCreateSpec.builder().
+                allowedMentions(AllowedMentions.builder().build())
+                .content(Possible.ofNullable(content))
+                .tts(tts);
+
+        if (embed != null) {
+            builder.embeds(embed.build());
+        }
+
+        if (file != null) {
+            builder.addFile(MessageCreateFields.File.of(fileName == null ? "unknown.png" : fileName, file));
+        }
+
+        return channel.createMessage(builder.build());
+    }
+
+    public Mono<Message> update(Message message) {
+        return message.edit(MessageEditSpec.builder()
+                .contentOrNull(content)
+                .embedsOrNull(embed != null ? embed.build() : null)
+                .build());
     }
 }

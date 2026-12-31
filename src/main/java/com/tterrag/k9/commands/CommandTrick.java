@@ -2,14 +2,7 @@ package com.tterrag.k9.commands;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongFunction;
 import java.util.regex.Matcher;
@@ -36,17 +29,16 @@ import com.tterrag.k9.trick.TrickSimple;
 import com.tterrag.k9.trick.TrickType;
 import com.tterrag.k9.util.BakedMessage;
 import com.tterrag.k9.util.DelegatingTypeReader;
-import com.tterrag.k9.util.EmbedCreator;
 import com.tterrag.k9.util.ListMessageBuilder;
 import com.tterrag.k9.util.Patterns;
 import com.tterrag.k9.util.Requirements;
 import com.tterrag.k9.util.Requirements.RequiredType;
 import com.tterrag.k9.util.SaveHelper;
-import com.tterrag.k9.util.annotation.NonNull;
 import com.tterrag.k9.util.annotation.Nullable;
 
 import discord4j.common.util.Snowflake;
 import discord4j.core.object.entity.Guild;
+import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.rest.util.Permission;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;
@@ -155,10 +147,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
             @Override
             public TrickType read(JsonReader in) throws IOException {
                 TrickType type =  TrickType.byId.get(in.nextString());
-                if (type == null) {
-                    return TrickType.STRING;
-                }
-                return type;
+                return Objects.requireNonNullElse(type, TrickType.STRING);
             }
             
             @Override
@@ -200,7 +189,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
     private String updateInput(String input) {
         int argCount = 0;
         Matcher m = fsPattern.matcher(input);
-        StringBuffer replaced = new StringBuffer();
+        StringBuilder replaced = new StringBuilder();
         while (m.find()) {
             m.appendReplacement(replaced, Character.toString((char) ('a' + argCount)));
             argCount++;
@@ -249,7 +238,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
                 return ctx.error("Invalid trick name \"" + trick + "\"");
             }
             boolean official = ctx.hasFlag(FLAG_OFFICIAL);
-            if (official && !OFFICIAL_PERMS.matches(ctx).block()) {
+            if (official && Boolean.FALSE.equals(OFFICIAL_PERMS.matches(ctx).block())) {
                 return ctx.error("You do not have permission to set a trick as official.");
             }
             String args = ctx.getArg(ARG_PARAMS);
@@ -268,7 +257,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
                     args = codematcher.group(2).trim();
                 }
             }
-            if (ctx.getK9().getCommands().findCommand((Snowflake) null, trick).isPresent() && !ctx.getAuthor().filter(ctx.getK9().getCommands()::isAdmin).isPresent()) {
+            if (ctx.getK9().getCommands().findCommand((Snowflake) null, trick).isPresent() && !ctx.getAuthor().toOptional().filter(ctx.getK9().getCommands()::isAdmin).isPresent()) {
                 return ctx.error("Cannot add a trick with the same name as a command.");
             }
             TrickData existing;
@@ -291,7 +280,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
                 existing = storage.get(ctx).get().get(trick);
                 TrickData data;
                 if (existing != null) {
-                    if (existing.getOwner() != ctx.getAuthor().get().getId().asLong() && !REMOVE_PERMS.matches(ctx).block()) {
+                    if (existing.getOwner() != ctx.getAuthor().get().getId().asLong() && Boolean.FALSE.equals(REMOVE_PERMS.matches(ctx).block())) {
                         return ctx.error("A trick with this name already exists in this guild.");
                     }
                     if (!ctx.hasFlag(FLAG_UPDATE)) {
@@ -317,7 +306,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
             if (trick == null) {
                 return ctx.error("No trick with that name!");
             }
-            if (trick.getOwner() != ctx.getAuthor().get().getId().asLong() && !REMOVE_PERMS.matches(ctx).block()) {
+            if (trick.getOwner() != ctx.getAuthor().get().getId().asLong() && Boolean.FALSE.equals(REMOVE_PERMS.matches(ctx).block())) {
                 return ctx.error("You do not have permission to remove this trick!");
             }
             tricks.remove(id);
@@ -333,7 +322,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
             if (data == null || ctx.hasFlag(FLAG_GLOBAL)) {
                 data = globalTricks.get(ctx.getArg(ARG_TRICK));
                 if (data == null) {
-                    if (!ctx.getMessage().getContent().startsWith(CommandListener.getPrefix(ctx.getGuildId()) + getTrickPrefix(ctx.getGuildId()))) {
+                    if (!ctx.getMessage().getContent().startsWith(CommandListener.getPrefix(ctx.getGuildId()) + getTrickPrefix(ctx.getGuildId().orElse(null)))) {
                         return ctx.error("No such trick!");
                     }
                     return Mono.empty();
@@ -344,14 +333,14 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
             final TrickData td = data;
 
             if (ctx.hasFlag(FLAG_INFO)) {
-                EmbedCreator.EmbedBuilder builder = EmbedCreator.builder()
+                var builder = EmbedCreateSpec.builder()
                         .title(ctx.getArg(ARG_TRICK))
                         .description("Owner: " + ctx.getClient().getUserById(Snowflake.of(data.getOwner())).block().getMention())
-                        .field("Type", data.getType().toString(), true)
-                        .field("Global", Boolean.toString(global), true)
-                        .field("Official", Boolean.toString(data.isOfficial()), true);
+                        .addField("Type", data.getType().toString(), true)
+                        .addField("Global", Boolean.toString(global), true)
+                        .addField("Official", Boolean.toString(data.isOfficial()), true);
                 if (ctx.hasFlag(FLAG_SRC)) {
-                    builder.field("Source", "```" + data.getType().getHighlighter() + "\n" + data.getInput() + "\n```", false);
+                    builder.addField("Source", "```" + data.getType().getHighlighter() + "\n" + data.getInput() + "\n```", false);
                 }
                 return ctx.reply(builder.build());
             } else if (ctx.hasFlag(FLAG_SRC)) {
@@ -386,9 +375,9 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
 
     private BakedMessage addFooter(BakedMessage msg, String footer) {
         if (msg.getEmbed() != null) {
-            msg.getEmbed().footerText(footer);
+            msg.getEmbed().footer(footer, null);
         } else {
-            return msg.withEmbed(EmbedCreator.builder().title(footer));
+            return msg.withEmbed(EmbedCreateSpec.builder().title(footer));
         }
         return msg;
     }
@@ -402,7 +391,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
         return ret;
     }
     
-    TrickData getTrickData(@NonNull Map<String, TrickData> data, @Nullable String trick, boolean global) {
+    TrickData getTrickData(Map<String, TrickData> data, @Nullable String trick, boolean global) {
         TrickData td = data.get(trick);
         if (td == null) {
             throw new IllegalArgumentException("No such trick!");
@@ -421,14 +410,10 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
 
     @Override
     public String getDescription(CommandContext ctx) {
-        return "Teach K9 a new trick! Tricks can be invoked by calling `" + CommandListener.getPrefix(ctx.getGuildId()) + "trick [name]` or adding a `" + getTrickPrefix(ctx.getGuildId()) + "` to the prefix.";
+        return "Teach K9 a new trick! Tricks can be invoked by calling `" + CommandListener.getPrefix(ctx.getGuildId()) + "trick [name]` or adding a `" + getTrickPrefix(ctx.getGuildId().orElse(null)) + "` to the prefix.";
     }
-    
-    public static String getTrickPrefix(Optional<Snowflake> guild) {
-        return getTrickPrefix(guild.orElse(null));
-    }
-    
-    public static String getTrickPrefix(Snowflake guild) {
+
+    public static String getTrickPrefix(@Nullable Snowflake guild) {
         return guild == null ? DEFAULT_PREFIX : prefixes.apply(guild.asLong());
     }
 }

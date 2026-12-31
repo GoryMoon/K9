@@ -6,10 +6,11 @@ import com.tterrag.k9.commands.api.CommandBase;
 import com.tterrag.k9.commands.api.CommandContext;
 import com.tterrag.k9.commands.api.ReadyContext;
 import com.tterrag.k9.mappings.mcp.McpDownloader;
-import com.tterrag.k9.util.EmbedCreator;
 import com.tterrag.k9.util.Monos;
 
 import discord4j.common.util.Snowflake;
+import discord4j.core.spec.EmbedCreateSpec;
+import discord4j.rest.util.Color;
 import reactor.core.publisher.Mono;
 
 @Command
@@ -37,7 +38,7 @@ public class CommandMCPVersions extends CommandBase {
                 .flatMap(version -> McpDownloader.INSTANCE.getVersions()
                     .transform(Monos.mapOptional(versions -> versions.getMappings(version)))
                     .map(mappings -> {
-                        EmbedCreator.EmbedBuilder builder = EmbedCreator.builder().title("Latest mappings for MC " + version);
+                        var builder = EmbedCreateSpec.builder().title("Latest mappings for MC " + version);
                         StringBuilder desc = new StringBuilder();
                         String stableVersion = null;
                         if (mappings.latestStable() > 0) {
@@ -49,10 +50,10 @@ public class CommandMCPVersions extends CommandBase {
                         builder.description(desc.toString());
                         String pattern = Integer.parseInt(version.split("\\.")[1]) >= 13 ? "`mappings channel: '%s', version: '%s-%s'`" : "`mappings = '%s_%s'`";
                         if (stableVersion != null) {
-                            builder.field("Gradle String (Stable)", String.format(pattern, "stable", mappings.latestStable(), version), true);
+                            builder.addField("Gradle String (Stable)", String.format(pattern, "stable", mappings.latestStable(), version), true);
                         }
-                        return builder.field("Gradle String (Snapshot)", String.format(pattern, "snapshot", mappings.latestSnapshot(), version), true)
-                                      .color(CommandMCP.COLOR);
+                        return builder.addField("Gradle String (Snapshot)", String.format(pattern, "snapshot", mappings.latestSnapshot(), version), true)
+                                      .color(Color.of(CommandMCP.COLOR));
                     })
                     .switchIfEmpty(ctx.error("No such version: " + version)))
                 .flatMap(emb -> ctx.reply(emb.build()));

@@ -7,7 +7,6 @@ import discord4j.core.event.domain.guild.MemberJoinEvent;
 import discord4j.core.event.domain.guild.MemberLeaveEvent;
 import discord4j.core.event.domain.guild.MemberUpdateEvent;
 import discord4j.core.object.audit.ActionType;
-import discord4j.core.object.audit.AuditLogEntry;
 import discord4j.core.object.audit.AuditLogPart;
 import discord4j.core.object.entity.Guild;
 import discord4j.core.object.entity.Member;
@@ -16,7 +15,6 @@ import discord4j.core.object.entity.channel.Channel;
 import discord4j.core.object.entity.channel.GuildChannel;
 import discord4j.core.object.entity.channel.TextChannel;
 import discord4j.core.spec.AuditLogQuerySpec;
-import discord4j.core.spec.MessageCreateSpec;
 import org.apache.commons.lang3.tuple.Pair;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -64,7 +62,7 @@ public enum LeaveJoinListener {
                 .flatMap(entry -> {
                     if (guildChannel.getType() == Channel.Type.GUILD_TEXT) {
                         TextChannel channel = (TextChannel) guildChannel;
-                        return channel.createMessage(MessageCreateSpec.builder().content("<:monoFight1:798321394936053790><:monoFight2:798321437504438361>").build()).then();
+                        return channel.createMessage().withContent("<:monoFight1:798321394936053790><:monoFight2:798321437504438361>").then();
                     }
                     return Mono.empty();
                 }).then();
@@ -93,10 +91,10 @@ public enum LeaveJoinListener {
                         Optional<String> oldNick = event.getOld().flatMap(Member::getNickname);
                         Optional<String> newNick = event.getCurrentNickname();
 
-                        if (!newNick.isPresent() && oldNick.isPresent()) {
+                        if (newNick.isEmpty() && oldNick.isPresent()) {
                             message = " removed nickname, name back to ";
                             newName = "";
-                        } else if (newNick.isPresent() && !oldNick.isPresent()) {
+                        } else if (newNick.isPresent() && oldNick.isEmpty()) {
                             message = " renamed to new name ";
                             newName = "'" + newNick.get() + "' ";
                         } else if (newNick.isPresent() && !newNick.equals(oldNick)) {
@@ -107,8 +105,11 @@ public enum LeaveJoinListener {
                         }
                         return channel.typeUntil(event.getMember().flatMap(member -> {
                             String suffix = "`~~` '" + event.getOld().map(Member::getDisplayName).orElse(member.getUsername()) + "'";
-                            String postfix = newName + member.getNicknameMention() + "(" + member.getUsername() + "#" + member.getDiscriminator() + ")";
-                            return channel.createMessage(MessageCreateSpec.builder().content(suffix + message + postfix).build());
+                            String postfix = newName + member.getMention() + "(" + member.getUsername() + ")";
+                            if (member.getGlobalName().isPresent()) {
+                                postfix += " (Global: " + member.getGlobalName().get() + ")";
+                            }
+                            return channel.createMessage().withContent(suffix + message + postfix);
                         })).then();
                     }
                     return Mono.empty();
@@ -119,7 +120,10 @@ public enum LeaveJoinListener {
     private Mono<Void> logLJEvent(String prefix, String suffix, User user, GuildChannel guildChannel) {
         if (guildChannel.getType() == Channel.Type.GUILD_TEXT) {
             TextChannel channel = (TextChannel) guildChannel;
-            return channel.createMessage(spec -> spec.setContent(prefix + " " + user.getMention() + " (" + user.getUsername() + "#" + user.getDiscriminator() + ") " + suffix)).then();
+            if (user.getGlobalName().isPresent()) {
+                suffix = "(Global: " + user.getGlobalName().get() + ") " + suffix;
+            }
+            return channel.createMessage().withContent(prefix + " " + user.getMention() + " (" + user.getUsername() + ") " + suffix).then();
         }
         return Mono.empty();
     }

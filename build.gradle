@@ -1,7 +1,7 @@
 plugins {
-  id("com.gradleup.shadow") version "8.3.11"
-  id 'org.ajoberstar.grgit' version '5.0.0'
-  id("io.freefair.lombok") version "9.7.0"
+  id("com.gradleup.shadow") version "9.6.1"
+  id 'org.ajoberstar.grgit' version '5.3.3'
+  id("io.freefair.lombok") version "9.8.3"
 }
 
 apply plugin: 'maven-publish'
@@ -16,8 +16,9 @@ group = 'com.tterrag.k9'
 description = "Discord bot with MCP lookups and more"
 
 java {
-	sourceCompatibility = 1.8
-	targetCompatibility = 1.8
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21) // Match your runtime
+    }
 }
 
 def repo = grgit.open(dir: project.projectDir)
@@ -25,7 +26,7 @@ def repo = grgit.open(dir: project.projectDir)
 if (System.getenv('BUILD_NUMBER') != null) {
     version += ".${System.getenv('BUILD_NUMBER')}"
 } else {
-    version += ".373-custom" // Increment https://ci.tterrag.com/job/K9/
+    version += ".${repo.log().find().abbreviatedId}-custom"
 }
 
 tasks.withType(JavaCompile) {
@@ -71,21 +72,21 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.discord4j:discord4j-core:3.3.3'
-    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.10.0'
+    implementation 'com.discord4j:discord4j-core:3.3.4'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.1'
     implementation 'com.github.pircbotx:pircbotx:2.3.1'
-    implementation 'org.jsoup:jsoup:1.15.3'
-    implementation 'com.google.code.gson:gson:2.10.1'
-    implementation 'com.google.guava:guava:31.1-jre'
-    implementation 'com.github.ben-manes.caffeine:caffeine:2.8.0'
-    implementation 'it.unimi.dsi:fastutil:8.2.2'
-    implementation 'ch.qos.logback:logback-classic:1.4.5'
-    implementation "com.beust:jcommander:1.82"
-    implementation 'net.jodah:typetools:0.6.1'
-    implementation 'commons-io:commons-io:2.11.0'
-    implementation 'org.jruby:jruby-complete:9.2.7.0'
-    implementation 'org.clojure:clojure:1.10.3'
-    implementation 'org.clojure:math.numeric-tower:0.0.4'
+    implementation 'org.jsoup:jsoup:1.24.1'
+    implementation 'com.google.code.gson:gson:2.15.0'
+    implementation 'com.google.guava:guava:33.8.0-jre'
+    implementation 'com.github.ben-manes.caffeine:caffeine:3.3.1'
+    implementation 'it.unimi.dsi:fastutil:8.5.19'
+    implementation 'ch.qos.logback:logback-classic:1.6.10'
+    implementation "org.jcommander:jcommander:3.0"
+    implementation 'net.jodah:typetools:0.7.0'
+    implementation 'commons-io:commons-io:2.22.0'
+    implementation 'org.jruby:jruby-complete:10.1.3.1'
+    implementation 'org.clojure:clojure:1.12.8'
+    implementation 'org.clojure:math.numeric-tower:0.1.1'
     implementation fileTree(dir: 'libs', include:'*.jar')
 
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'

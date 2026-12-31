@@ -1,17 +1,19 @@
 package com.tterrag.k9.mappings.srg;
 
-import com.google.common.base.Charsets;
 import com.google.common.io.Files;
 import com.google.gson.GsonBuilder;
 import com.tterrag.k9.mappings.DeserializeIntArrayList;
 import com.tterrag.k9.mappings.MappingDownloader;
+import com.tterrag.k9.util.annotation.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import reactor.core.publisher.Mono;
 
 import java.io.File;
+import java.net.URI;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Set;
@@ -28,22 +30,25 @@ public class SrgDownloader extends MappingDownloader<SrgMapping, SrgDatabase> {
     }
 
     @Override
+    @NonNull
     protected Set<String> getMinecraftVersionsInternal() {
         return Collections.emptySet();
     }
 
     @Override
+    @NonNull
     protected String getLatestMinecraftVersionInternal(boolean stable) {
         return "Unknown";
     }
 
     @Override
-    protected void collectParsers(GsonBuilder builder) {
+    protected void collectParsers(@NonNull GsonBuilder builder) {
         super.collectParsers(builder);
         DeserializeIntArrayList.register(builder);
     }
 
     @Override
+    @NonNull
     protected Mono<Void> updateVersions() {
         return Mono.empty();
     }
@@ -76,16 +81,16 @@ public class SrgDownloader extends MappingDownloader<SrgMapping, SrgDatabase> {
             // Download new SRGs if necessary
             Path srgsFolder = versionFolder.resolve("srgs");
             String srgsUrl = String.format(urlpattern, version);
-            URL url = new URL(srgsUrl);
+            URL url = new URI(srgsUrl).toURL();
 
             String filename = srgsUrl.substring(srgsUrl.lastIndexOf('/') + 1);
             File md5File = srgsFolder.resolve(filename + ".md5").toFile();
             File zipFile = srgsFolder.resolve(filename).toFile();
 
             boolean srgsUpToDate = false;
-            String md5 = IOUtils.toString(new URL(srgsUrl + ".md5").openStream(), Charsets.UTF_8);
+            String md5 = IOUtils.toString(new URL(srgsUrl + ".md5").openStream(), StandardCharsets.UTF_8);
             if (md5File.exists() && zipFile.exists()) {
-                String localMd5 = Files.asCharSource(md5File, Charsets.UTF_8).readFirstLine();
+                String localMd5 = Files.asCharSource(md5File, StandardCharsets.UTF_8).readFirstLine();
                 if (md5.equals(localMd5)) {
                     log.debug("MC {} SRGs up to date: {} == {}", version, md5, localMd5);
                     srgsUpToDate = true;
@@ -95,7 +100,7 @@ public class SrgDownloader extends MappingDownloader<SrgMapping, SrgDatabase> {
             if (!srgsUpToDate) {
                 log.info("Found out of date or missing SRGs for MC {}. new MD5: {}", version, md5);
                 FileUtils.copyURLToFile(url, zipFile);
-                FileUtils.write(md5File, md5, Charsets.UTF_8);
+                FileUtils.write(md5File, md5, StandardCharsets.UTF_8);
                 remove(version);
             }
             return null;
@@ -103,7 +108,8 @@ public class SrgDownloader extends MappingDownloader<SrgMapping, SrgDatabase> {
     }
 
     @Override
-    protected Mono<Void> checkUpdates(String version) {
+    @NonNull
+    protected Mono<Void> checkUpdates(@NonNull String version) {
         return updateSrgs(version);
     }
 }

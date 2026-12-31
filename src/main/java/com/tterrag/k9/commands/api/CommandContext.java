@@ -12,7 +12,10 @@ import discord4j.core.object.entity.Member;
 import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.User;
 import discord4j.core.object.entity.channel.MessageChannel;
+import discord4j.core.spec.EmbedCreateSpec;
+import discord4j.core.spec.MessageCreateSpec;
 import discord4j.core.spec.legacy.LegacyEmbedCreateSpec;
+import discord4j.discordjson.possible.Possible;
 import discord4j.rest.util.AllowedMentions;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -37,7 +40,7 @@ public class CommandContext {
 
     private final K9 k9;
     private final Message message;
-    private final Optional<Snowflake> guildId;
+    private final Possible<Snowflake> guildId;
     @With(onMethod = @__({ @NonNull }))
     private final Map<Flag, String> flags;
     @With(onMethod = @__({ @NonNull }))
@@ -46,18 +49,18 @@ public class CommandContext {
     // Cached monos
     private final Mono<Guild> guild;
     private final Mono<MessageChannel> channel;
-    private final Optional<User> author;
+    private final Possible<User> author;
     private final Mono<Member> member;
 
     public CommandContext(K9 k9, MessageCreateEvent evt) {
-    	this(k9, evt.getMessage(), evt.getGuildId());
+    	this(k9, evt.getMessage(), Possible.ofNullable(evt.getGuildId().orElse(null)));
     }
     
-    public CommandContext(K9 k9, Message message, Optional<Snowflake> guildId) {
+    public CommandContext(K9 k9, Message message, Possible<Snowflake> guildId) {
         this(k9, message, guildId, new HashMap<>(), new HashMap<>());
     }
     
-    private CommandContext(K9 k9, Message message, Optional<Snowflake> guildId, Map<Flag, String> flags, Map<Argument<?>, String> args) {
+    private CommandContext(K9 k9, Message message, Possible<Snowflake> guildId, Map<Flag, String> flags, Map<Argument<?>, String> args) {
         this.k9 = k9;
     	this.message = message;
     	this.guildId = guildId;
@@ -66,7 +69,7 @@ public class CommandContext {
     	
     	this.guild = message.getGuild().cache();
     	this.channel = message.getChannel().cache();
-    	this.author = message.getAuthor();
+    	this.author = Possible.ofNullable(message.getAuthor().orElse(null));
     	this.member = message.getAuthorAsMember().cache();
     }
     
@@ -75,7 +78,7 @@ public class CommandContext {
     }
     
     public Optional<Snowflake> getGuildId() {
-        return guildId;
+        return guildId.toOptional();
     }
     
     public Snowflake getChannelId() {
@@ -88,7 +91,7 @@ public class CommandContext {
     
     public Mono<String> getDisplayName() {
         return getMember().map(Member::getDisplayName)
-                .switchIfEmpty(Mono.justOrEmpty(getAuthor().map(User::getUsername)))
+                .switchIfEmpty(Mono.justOrEmpty(getAuthor().map(User::getUsername).toOptional()))
                 .switchIfEmpty(message.getWebhook().flatMap(w -> Mono.justOrEmpty(w.getName())))
                 .defaultIfEmpty("Unknown");
     }
@@ -117,20 +120,21 @@ public class CommandContext {
     }
     
     public <T> T getArgOrElse(Argument<T> arg, T def) {
-        return getArgOrGet(arg, (Supplier<T>) () -> def);
+        return getArgOrGet(arg, () -> def);
     }
     
     public <T> Mono<T> getArgOrElse(Argument<T> arg, Mono<T> def) {
-        return Mono.justOrEmpty(getArgs().get(arg)).map(s -> arg.parse(s)).switchIfEmpty(def);
+        return Mono.justOrEmpty(getArgs().get(arg)).map(arg::parse).switchIfEmpty(def);
     }
     
     public <T> T getArgOrGet(Argument<T> arg, Supplier<T> def) {
-        return Optional.ofNullable(getArgs().get(arg)).map(s -> arg.parse(s)).orElseGet(def);
+        return Optional.ofNullable(getArgs().get(arg)).map(arg::parse).orElseGet(def);
     }
     
     public Mono<Message> reply(String message) {
     	return getMessage().getChannel()
-			.flatMap(chan -> chan.createMessage(m -> m.setContent(message).setAllowedMentions(AllowedMentions.builder().build())));
+			.flatMap(chan ->
+                    chan.createMessage().withContent(message).withAllowedMentions(AllowedMentions.builder().build()));
     }
 
     public Mono<Message> progress(String message) {
@@ -142,11 +146,11 @@ public class CommandContext {
     	return reply(message).subscribe();
     }
     
-    public Mono<Message> reply(Consumer<? super LegacyEmbedCreateSpec> message) {
-    	return getMessage().getChannel().flatMap(c -> c.createMessage(m -> m.addEmbed(message)));
+    public Mono<Message> reply(EmbedCreateSpec message) {
+    	return getMessage().getChannel().flatMap(c -> c.createMessage(MessageCreateSpec.create().withEmbeds(message)));
     }
     
-    public Mono<Message> progress(Consumer<? super LegacyEmbedCreateSpec> message) {
+    public Mono<Message> progress(EmbedCreateSpec message) {
         return reply(message).transform(this::andThenType);
     }
     
@@ -159,11 +163,11 @@ public class CommandContext {
     }
     
     public <T> Mono<T> andThenType(Mono<T> after) {
-        return after.flatMap(o -> getChannel().flatMap(c -> c.type()).thenReturn(o));
+        return after.flatMap(o -> getChannel().flatMap(MessageChannel::type).thenReturn(o));
     }
     
     @Deprecated
-    public Disposable replyFinal(Consumer<? super LegacyEmbedCreateSpec> message) {
+    public Disposable replyFinal(EmbedCreateSpec message) {
         return reply(message).subscribe();
     }
     

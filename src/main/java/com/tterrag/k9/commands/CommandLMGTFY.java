@@ -1,9 +1,8 @@
 package com.tterrag.k9.commands;
 
-import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
-import com.google.common.base.Charsets;
 import com.tterrag.k9.commands.api.Argument;
 import com.tterrag.k9.commands.api.Command;
 import com.tterrag.k9.commands.api.CommandBase;
@@ -28,13 +27,7 @@ public class CommandLMGTFY extends CommandBase {
         int iie = ctx.getFlags().containsKey(FLAG_IE) ? 1 : 0;
         StringBuilder url = new StringBuilder("<http://lmgtfy.com/?iie=").append(iie).append("&q=");
         String arg = ctx.getArg(ARG_QUERY);
-        return Mono.defer(() -> {
-            try {
-                return ctx.reply(url.append(URLEncoder.encode(arg, Charsets.UTF_8.name())).append(">").toString());
-            } catch (UnsupportedEncodingException e) {
-                return ctx.error(e);
-            }
-        });
+        return Mono.defer(() -> ctx.reply(url.append(URLEncoder.encode(arg, StandardCharsets.UTF_8)).append(">").toString()));
     }
     
     @Override

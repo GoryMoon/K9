@@ -1,6 +1,7 @@
 package com.tterrag.k9.mappings.srg;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -10,7 +11,7 @@ import java.util.zip.ZipFile;
 
 import org.apache.commons.io.IOUtils;
 
-import com.google.common.base.Charsets;
+
 import com.google.common.collect.Sets;
 import com.tterrag.k9.mappings.MappingType;
 import com.tterrag.k9.mappings.NameType;
@@ -29,20 +30,19 @@ public class TsrgParser implements Parser<ZipFile, SrgMapping> {
     private final SrgDatabase db;
 
     @Override
+    @NonNull
     public List<SrgMapping> parse(ZipFile zip) throws IOException {
         Set<String> staticMethods;
         List<String> lines;
-        try {
+        try (zip) {
             ZipEntry staticMethodsEntry = zip.getEntry("config/static_methods.txt");
             // This file no longer exists in tsrgv2 versions (starting at 1.17)
             if (staticMethodsEntry != null) {
-                staticMethods = Sets.newHashSet(IOUtils.readLines(zip.getInputStream(staticMethodsEntry), Charsets.UTF_8));
+                staticMethods = Sets.newHashSet(IOUtils.readLines(zip.getInputStream(staticMethodsEntry), StandardCharsets.UTF_8));
             } else {
                 staticMethods = Collections.emptySet();
             }
-            lines = IOUtils.readLines(zip.getInputStream(zip.getEntry("config/joined.tsrg")), Charsets.UTF_8);
-        } finally {
-            zip.close();
+            lines = IOUtils.readLines(zip.getInputStream(zip.getEntry("config/joined.tsrg")), StandardCharsets.UTF_8);
         }
         List<SrgMapping> ret = new ArrayList<>();
         SrgMapping currentClass = null;

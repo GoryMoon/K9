@@ -12,6 +12,7 @@ import com.tterrag.k9.util.PaginatedMessageFactory.PaginatedMessage;
 
 import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.channel.MessageChannel;
+import discord4j.core.spec.EmbedCreateSpec;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -27,7 +28,7 @@ public class ListMessageBuilder<T> {
     private final String name;
     
     private final List<T> objects = new ArrayList<>();
-    
+
     private boolean protect = true;
     private boolean embed = true;
     private boolean showIndex = true;
@@ -84,7 +85,7 @@ public class ListMessageBuilder<T> {
             }
             i++;
         }
-        if (content.length() > 0) {
+        if (!content.isEmpty()) {
             contentPerPage.add(content.toString());
         }
         for (i = 0; i < contentPerPage.size(); i++) {
@@ -101,10 +102,10 @@ public class ListMessageBuilder<T> {
                 rand.setSeed(content.hashCode());
             }
 
-            EmbedCreator.EmbedBuilder embedBuilder = EmbedCreator.builder()
+            var embedBuilder = EmbedCreateSpec.builder()
                 .title(title)
                 .description(content)
-                .color(hasColor ? color : Color.HSBtoRGB(rand.nextFloat(), 1, 1));
+                .color(discord4j.rest.util.Color.of(hasColor ? color : Color.HSBtoRGB(rand.nextFloat(), 1, 1)));
         
             builder.addPage(new BakedMessage().withEmbed(embedBuilder));
         } else {

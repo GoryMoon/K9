@@ -10,8 +10,6 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.zip.ZipError;
 
-import org.apache.commons.lang3.StringEscapeUtils;
-
 import com.tterrag.k9.mappings.MappingType;
 import com.tterrag.k9.mappings.NameType;
 import com.tterrag.k9.mappings.Parser;
@@ -25,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 import lombok.experimental.Accessors;
+import org.apache.commons.text.StringEscapeUtils;
 
 @RequiredArgsConstructor
 public class TinyV2Parser implements Parser<File, TinyMapping> {
@@ -71,16 +70,11 @@ public class TinyV2Parser implements Parser<File, TinyMapping> {
         private List<TinyMapping.Param> params = new ArrayList<>();
         
         PartialMapping name(NameType type, String name) {
-            switch(type) {
-                case ORIGINAL:
-                    return original(name);
-                case INTERMEDIATE:
-                    return intermediate(name);
-                case NAME:
-                    return name(name);
-                default:
-                    throw new IllegalArgumentException(type.name()); 
-            }
+            return switch (type) {
+                case ORIGINAL -> original(name);
+                case INTERMEDIATE -> intermediate(name);
+                case NAME -> name(name);
+            };
         }
         
         PartialMapping applyNames(String[] values, Object2IntMap<NameType> order, int start) {
@@ -201,7 +195,7 @@ public class TinyV2Parser implements Parser<File, TinyMapping> {
             }
         }
         // Must add mappings in this order since params can reference methods/fields/classes
-        Collections.sort(ret, Comparator.comparing(TinyMapping::getType));
+        ret.sort(Comparator.comparing(TinyMapping::getType));
         return ret;
     }
 }

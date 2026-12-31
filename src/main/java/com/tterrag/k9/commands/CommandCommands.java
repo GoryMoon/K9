@@ -9,6 +9,7 @@ import com.tterrag.k9.commands.api.CommandContext;
 import com.tterrag.k9.listeners.CommandListener;
 
 import discord4j.common.util.Snowflake;
+import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.rest.util.Color;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -28,10 +29,10 @@ public class CommandCommands extends CommandBase {
         	.filter(cmd -> !cmd.admin() || ctx.getK9().isAdmin(ctx.getAuthorId().orElse(Snowflake.of(0))))
         	.map(cmd -> prefix + cmd.getName())
         	.collect(Collectors.joining("\n"))
-        	.flatMap(cmds -> ctx.reply(spec -> spec
-        			.setDescription(cmds)
-		        	.setTitle("Commands Available:")
-		        	.setColor(Color.of(java.awt.Color.HSBtoRGB(new Random(cmds.hashCode()).nextFloat(), 1, 1) & 0xFFFFFF))));
+        	.flatMap(cmds -> ctx.reply(EmbedCreateSpec.create()
+                    .withDescription(cmds)
+		        	.withTitle("Commands Available:")
+		        	.withColor(Color.of(java.awt.Color.HSBtoRGB(new Random(cmds.hashCode()).nextFloat(), 1, 1) & 0xFFFFFF))));
     }
     
     @Override

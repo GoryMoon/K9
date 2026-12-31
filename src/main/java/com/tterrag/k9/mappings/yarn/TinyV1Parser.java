@@ -3,6 +3,7 @@ package com.tterrag.k9.mappings.yarn;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -11,7 +12,6 @@ import java.util.zip.GZIPInputStream;
 
 import org.apache.commons.io.IOUtils;
 
-import com.google.common.base.Charsets;
 import com.google.common.collect.ImmutableMap;
 import com.tterrag.k9.mappings.MappingType;
 import com.tterrag.k9.mappings.NameType;
@@ -33,9 +33,9 @@ public class TinyV1Parser implements Parser<File, TinyMapping> {
 
     @Override
     public List<TinyMapping> parse(File input) throws IOException {
-        List<String> lines = IOUtils.readLines(new GZIPInputStream(new FileInputStream(input)), Charsets.UTF_8);
+        List<String> lines = IOUtils.readLines(new GZIPInputStream(new FileInputStream(input)), StandardCharsets.UTF_8);
 
-        String header = lines.remove(0);
+        String header = lines.removeFirst();
         String[] headerinfo = header.split("\t");
         int tinyver = Integer.parseInt(headerinfo[0].substring(1));
         if (tinyver != 1) {
@@ -51,15 +51,17 @@ public class TinyV1Parser implements Parser<File, TinyMapping> {
         String[] info = line.split("\t");
         MappingType type = MappingType.valueOf(info[0]);
         switch(type) {
-            case CLASS:
+            case CLASS: {
                 String intermediate = info[order.getInt(1)];
                 String name = info[order.getInt(2)];
                 return new TinyMapping(db, type, null, null, info[order.getInt(0)], intermediate, intermediate.equals(name) ? null : name, null, false);
+            }
             case METHOD:
-            case FIELD:
-                intermediate = info[order.getInt(1) + 2];
-                name = info[order.getInt(2) + 2];
+            case FIELD: {
+                String intermediate = info[order.getInt(1) + 2];
+                String name = info[order.getInt(2) + 2];
                 return new TinyMapping(db, type, info[1], info[2], info[order.getInt(0) + 2], intermediate, intermediate.equals(name) ? null : name, null, false);
+            }
             default:
                 throw new IllegalArgumentException("Unknown type"); // Params NYI, doesn't exist in the spec
         }

@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 
 import com.tterrag.k9.util.Patterns;
 import com.tterrag.k9.util.annotation.NonNull;
-
+import com.tterrag.k9.util.annotation.Nullable;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -30,13 +30,15 @@ public abstract class CommandBase implements ICommand {
         private final String longName;
         private final String description;
         private final boolean hasValue;
+
+        @Nullable
         private final String defaultValue;
 
         public SimpleFlag(char name, String desc, boolean hasValue) {
             this(name, desc, hasValue, null);
         }
         
-        public SimpleFlag(char name, String desc, boolean hasValue, String defaultValue) {
+        public SimpleFlag(char name, String desc, boolean hasValue, @Nullable String defaultValue) {
             this(name, Character.toString(name), desc, hasValue, defaultValue);
         }
         
@@ -121,7 +123,7 @@ public abstract class CommandBase implements ICommand {
         @Override
         public Integer parse(String input) {
             // Avoid autobox
-            return new Integer(input);
+            return Integer.parseInt(input);
         }
     }
     
@@ -140,7 +142,7 @@ public abstract class CommandBase implements ICommand {
         @Override
         public Double parse(String input) {
             // Avoid autobox
-            return new Double(input);
+            return Double.parseDouble(input);
         }
     }
 
@@ -152,7 +154,7 @@ public abstract class CommandBase implements ICommand {
     
     private final List<Argument<?>> arguments = new ArrayList<>();
     
-    protected CommandBase(@NonNull String name, boolean admin) {
+    protected CommandBase(String name, boolean admin) {
         this.name = name;
         this.admin = admin;
         

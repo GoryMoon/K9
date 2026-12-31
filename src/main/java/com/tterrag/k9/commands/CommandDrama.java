@@ -3,22 +3,28 @@ package com.tterrag.k9.commands;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 
+import discord4j.core.object.entity.PartialMember;
+import discord4j.core.object.entity.User;
+import discord4j.core.spec.EmbedCreateSpec;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
 import org.jruby.RubyIO;
 import org.jruby.embed.ScriptingContainer;
 
-import com.google.common.base.Charsets;
 import com.tterrag.k9.K9;
 import com.tterrag.k9.commands.api.Command;
 import com.tterrag.k9.commands.api.CommandBase;
 import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.util.EmbedCreator;
 import com.tterrag.k9.util.annotation.Nullable;
 
 import reactor.core.publisher.Mono;
 
+@Slf4j
 @Command
 public class CommandDrama extends CommandBase {
     
@@ -37,19 +43,19 @@ public class CommandDrama extends CommandBase {
         String version = null;
         if (dramaversion != null) {
             try {
-                version = IOUtils.readLines(dramaversion, Charsets.UTF_8).get(0);
-            } catch (IOException e) {
-                e.printStackTrace();
+                version = IOUtils.readLines(dramaversion, StandardCharsets.UTF_8).getFirst();
+            } catch (UncheckedIOException e) {
+                log.error("Error reading dramaversion file.", e);
             }
         }
         if (version == null) {
             Process proc;
             try {
-                proc = Runtime.getRuntime().exec("git submodule --quiet foreach git rev-parse --short HEAD");
+                proc = Runtime.getRuntime().exec(new String[]{"git", "submodule", "--quiet", "foreach", "git,", "rev-parse", "--short", "HEAD"});
                 proc.waitFor();
-                version = IOUtils.readLines(proc.getInputStream(), Charsets.UTF_8).get(0);
+                version = IOUtils.readLines(proc.getInputStream(), StandardCharsets.UTF_8).getFirst();
             } catch (IOException | InterruptedException e) {
-                e.printStackTrace();
+                log.error("Error reading dramaversion file.", e);
             }
         }
         if (version != null) {
@@ -63,7 +69,7 @@ public class CommandDrama extends CommandBase {
             sc.callMethod(draminator, "set_file_fetcher", new Object() {
                 @SuppressWarnings("unused")
                 public RubyIO open(String path) {
-                    return new RubyIO(sc.getProvider().getRuntime(), K9.class.getResourceAsStream("/mcdrama/" + path));
+                    return new RubyIO(sc.getProvider().getRuntime(), Objects.requireNonNull(K9.class.getResourceAsStream("/mcdrama/" + path)));
                 }
             });
             BigInteger seed = (BigInteger) sc.callMethod(sc.get("Random"), "new_seed");
@@ -72,10 +78,10 @@ public class CommandDrama extends CommandBase {
             String drama = ((String) sc.callMethod(draminator, "draminate")).replaceAll("(\\r\\n|\\r|\\n)", "");
             
             return ctx.getMember()
-                .map(m -> m.getDisplayName())
-                .switchIfEmpty(Mono.justOrEmpty(ctx.getAuthor().map(a -> a.getUsername())))
+                .map(PartialMember::getDisplayName)
+                .switchIfEmpty(Mono.justOrEmpty(ctx.getAuthor().map(User::getUsername).toOptional()))
                 .map(name -> 
-                    EmbedCreator.builder()
+                    EmbedCreateSpec.builder()
                         .title(name + " started some drama!")
                         .url("https://ftb-drama.herokuapp.com/" + version + "/" + seed.toString(36))
                         .description(drama)

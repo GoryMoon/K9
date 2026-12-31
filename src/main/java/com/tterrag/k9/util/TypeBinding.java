@@ -11,16 +11,12 @@ import java.util.OptionalLong;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.tterrag.k9.util.annotation.Nullable;
+import lombok.*;
 import org.apache.commons.lang3.tuple.Pair;
 
 import com.google.common.base.Preconditions;
 import com.google.common.primitives.Primitives;
-
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Value;
-import lombok.experimental.Wither;
 import net.jodah.typetools.TypeResolver;
 import reactor.core.publisher.Mono;
 
@@ -98,6 +94,7 @@ public class TypeBinding<T> {
         }
 
         @Override
+        @Nullable
         public <R extends Map<K, ?>, K> Object create(T in, Function<Map<K, Object>, R> mapConverter, Function<String, K> keyConverter) {
             S res = converter.apply(in);
             return res == null ? null : getChild().toMap(res, mapConverter, keyConverter);
@@ -114,13 +111,14 @@ public class TypeBinding<T> {
         }
 
         @Override
+        @Nullable
         public <R extends Map<K, ?>, K> Object create(T in, Function<Map<K, Object>, R> mapConverter, Function<String, K> keyConverter) {
             Collection<S> res = converter.apply(in);
             return res == null ? null : res.stream().map(v -> getChild().toMap(v, mapConverter, keyConverter)).collect(Collectors.toList());
         }
     }
 
-    @Wither
+    @With
     @Getter
     private final String typeName;
     private final Map<String, Binding<T>> bindings;

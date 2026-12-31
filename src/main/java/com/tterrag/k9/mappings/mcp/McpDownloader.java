@@ -2,6 +2,7 @@ package com.tterrag.k9.mappings.mcp;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.Collections;
@@ -11,11 +12,7 @@ import java.util.regex.Matcher;
 
 import com.tterrag.k9.mappings.srg.SrgDownloader;
 import org.apache.commons.io.FileUtils;
-import org.apache.commons.io.IOUtils;
-
-import com.google.common.base.Charsets;
 import com.google.common.base.Preconditions;
-import com.google.common.io.Files;
 import com.google.common.reflect.TypeToken;
 import com.google.gson.GsonBuilder;
 import com.tterrag.k9.mappings.DeserializeIntArrayList;
@@ -82,7 +79,7 @@ public class McpDownloader extends MappingDownloader<McpMapping, McpDatabase> {
     }
     
     private int getMinVersion(String version) {
-        String minversion = version.substring(version.indexOf('.') + 1, version.length());
+        String minversion = version.substring(version.indexOf('.') + 1);
         int seconddot = minversion.indexOf('.');
         if (seconddot != -1) {
             minversion = minversion.substring(0, seconddot);
@@ -104,7 +101,7 @@ public class McpDownloader extends MappingDownloader<McpMapping, McpDatabase> {
                 int mappingsVersion = mappings.latestStable() < 0 ? mappings.latestSnapshot() : mappings.latestStable();
                 String mappingsChannel = mappings.latestStable() < 0 ? "mcp_snapshot" : "mcp_stable";
                 String mappingsUrl = String.format(getMinVersion(version) == 16 ? TEMP_MAPPINGS_URL : MAPPINGS_URL, mappingsChannel, mappingsVersion, version);
-                URL url = new URL(mappingsUrl);
+                URL url = new URI(mappingsUrl).toURL();
     
                 if (!mappingsFolder.exists()) {
                     mappingsFolder.mkdirs();

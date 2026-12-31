@@ -32,19 +32,19 @@ public class TinyMapping implements CommentedMapping, IntermediateMapping {
     @EqualsAndHashCode(callSuper = true)
     @ToString(callSuper = true)
     @Value
-    public static final class Param extends TinyMapping implements ParamMapping {
+    public static class Param extends TinyMapping implements ParamMapping {
         
         @Getter(onMethod = @__(@Override))
         int index;
         
         @NonFinal
-        private TinyMapping parent;
+        TinyMapping parent;
         
         @NonFinal
-        private Type paramType;
+        Type paramType;
 
-        public Param(MappingDatabase<@NonNull TinyMapping> db, MappingType type, String owner, String desc, String name, String comment, int index) {
-            super(db, type, owner, desc, "", "\u2603", name, comment, false);
+        public Param(MappingDatabase<@NonNull TinyMapping> db, MappingType type, @Nullable String owner, @Nullable String desc, @Nullable String name, @Nullable String comment, int index) {
+            super(db, type, owner, desc, "", "☃", name, comment, false);
             this.index = index;
         }
 
@@ -70,9 +70,7 @@ public class TinyMapping implements CommentedMapping, IntermediateMapping {
         
         @Override
         public String formatMessage(String mcver) {
-            StringBuilder ret = new StringBuilder(super.formatMessage(mcver));
-            ret.append("\n__Index__: `").append(index).append('`');
-            return ret.toString();
+            return super.formatMessage(mcver) + "\n__Index__: `" + index + '`';
         }
     }
     
@@ -83,13 +81,16 @@ public class TinyMapping implements CommentedMapping, IntermediateMapping {
     
     @Getter(onMethod = @__(@Override))
     MappingType type;
-    
+
+    @Nullable
     String owner, desc;
     
     @Getter(onMethod = @__(@Override))
+    @Nullable
     String original, intermediate, name;
     
     @Getter(onMethod = @__(@Override))
+    @Nullable
     String comment;
     
     @Getter(onMethod = @__(@Override))
@@ -140,7 +141,7 @@ public class TinyMapping implements CommentedMapping, IntermediateMapping {
         if (owner == null) {
             owner = getOwner(NameType.INTERMEDIATE);
         }
-        builder.append("**MC " + mcver + ": " + (owner != null ? owner + "." : "") + displayName + "**\n");
+        builder.append("**MC ").append(mcver).append(": ").append(owner != null ? owner + "." : "").append(displayName).append("**\n");
         builder.append("__Name__: `");
         if (getType() != MappingType.PARAM) {
             builder.append(getOriginal()).append("` => `").append(getIntermediate());
@@ -151,11 +152,11 @@ public class TinyMapping implements CommentedMapping, IntermediateMapping {
         builder.append(getName()).append("`");
         String desc = getDesc();
         if (desc != null && getType() == MappingType.METHOD) {
-            builder.append("\n__Descriptor__: `" + displayName + desc + "`");
+            builder.append("\n__Descriptor__: `").append(displayName).append(desc).append("`");
         }
         String type = getMemberClass();
         if (type != null) {
-            builder.append("\n__Type__: `" + type  + "`");
+            builder.append("\n__Type__: `").append(type).append("`");
         }
         String mixinTarget = null;
         if (owner != null) {

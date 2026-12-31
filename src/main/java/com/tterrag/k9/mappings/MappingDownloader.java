@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -18,7 +19,6 @@ import org.apache.commons.io.FileUtils;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.LoadingCache;
 import com.github.benmanes.caffeine.cache.Scheduler;
-import com.google.common.base.Charsets;
 import com.google.common.io.Files;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -128,16 +128,18 @@ public abstract class MappingDownloader<M extends Mapping, T extends MappingData
         // Nuke all non-directories, and directories without a version file. Do this only once globally.
         if (!hasCleanedUp.getAndSet(true)) {
             File[] folders = dataFolder.toFile().listFiles();
-            for (File folder : folders) {
-                if (folder.isDirectory()) {
-                    File versionfile = new File(folder, VERSION_FILE);
-                    if (!versionfile.exists()) {
-                        log.info("Deleting outdated data found in " + folder);
-                        FileUtils.deleteDirectory(folder);
+            if (folders != null) {
+                for (File folder : folders) {
+                    if (folder.isDirectory()) {
+                        File versionfile = new File(folder, VERSION_FILE);
+                        if (!versionfile.exists()) {
+                            log.info("Deleting outdated data found in {}", folder);
+                            FileUtils.deleteDirectory(folder);
+                        }
+                    } else {
+                        log.warn("Found unknown file {} in data folder. Deleting!", folder);
+                        folder.delete();
                     }
-                } else {
-                    log.warn("Found unknown file " + folder + " in data folder. Deleting!");
-                    folder.delete();
                 }
             }
         }
@@ -147,21 +149,21 @@ public abstract class MappingDownloader<M extends Mapping, T extends MappingData
         int currentVersion = -1;
         if (versionfile.exists()) {
             try {
-                currentVersion = Integer.parseInt(Files.asCharSource(versionfile, StandardCharsets.UTF_8).readFirstLine());
+                currentVersion = Integer.parseInt(Objects.requireNonNull(Files.asCharSource(versionfile, StandardCharsets.UTF_8).readFirstLine()));
             } catch (Exception e) {
-                log.error("Invalid " + VERSION_FILE + ": " + versionfile, e);
+                log.error("Invalid " + VERSION_FILE + ": {}", versionfile, e);
             }
         }
         if (currentVersion < version) {
             File dataDir = getDataFolder().toFile();
             if (dataDir.exists()) {
-                log.info("Found outdated data in folder " + dataDir + " (" + currentVersion + " < " + version + "). Deleting!");
+                log.info("Found outdated data in folder {} ({} < {}). Deleting!", dataDir, currentVersion, version);
                 FileUtils.deleteDirectory(dataDir);
             } else {
-                log.info("Creating new data folder " + dataDir);
+                log.info("Creating new data folder {}", dataDir);
             }
             dataDir.mkdir();
-            FileUtils.write(new File(dataDir, VERSION_FILE), Integer.toString(version), Charsets.UTF_8);
+            FileUtils.write(new File(dataDir, VERSION_FILE), Integer.toString(version), StandardCharsets.UTF_8);
         }
         
         return Mono.empty(); // TODO

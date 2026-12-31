@@ -10,8 +10,7 @@ import com.tterrag.k9.commands.api.CommandContext;
 import com.tterrag.k9.commands.api.Flag;
 import com.tterrag.k9.commands.api.ICommand;
 import com.tterrag.k9.listeners.CommandListener;
-import com.tterrag.k9.util.EmbedCreator;
-
+import discord4j.core.spec.EmbedCreateSpec;
 import reactor.core.publisher.Mono;
 
 @Command
@@ -32,7 +31,7 @@ public class CommandHelp extends CommandBase {
         }
         Optional<ICommand> command = ctx.getK9().getCommands().findCommand(ctx, ctx.getArg(ARG_COMMAND));
 
-        return Mono.just(EmbedCreator.builder())
+        return Mono.just(EmbedCreateSpec.builder())
         	.zipWith(Mono.justOrEmpty(command), (embed, cmd) -> {
                 embed.title("**Help for " + prefix + cmd.getName() + "**");
                 embed.description(cmd.getDescription(ctx));
@@ -51,7 +50,7 @@ public class CommandHelp extends CommandBase {
                 for (Argument<?> arg : cmd.getArguments()) {
                     usage.append("- ").append(arg.name()).append(": ").append(arg.description()).append('\n');
                 }
-                embed.field("Usage:", usage.toString(), false);
+                embed.addField("Usage:", usage.toString(), false);
 
                 if (!cmd.getFlags().isEmpty()) {
                     StringBuilder flags = new StringBuilder();
@@ -74,10 +73,10 @@ public class CommandHelp extends CommandBase {
                         }
                         flags.append("` - ").append(flag.description()).append("\n\n");
                     }
-                    embed.field("Flags:", flags.toString(), false);
+                    embed.addField("Flags:", flags.toString(), false);
                 }
                 
-                embed.field("Required Permissions:", cmd.requirements().toString(), false);
+                embed.addField("Required Permissions:", cmd.requirements().toString(), false);
                 
                 return embed.build();
         	})

@@ -87,8 +87,13 @@ public interface McpMapping extends IntermediateMapping, CommentedMapping {
         MappingType type;
 
         @Getter(onMethod = @__(@Override))
-        String original, intermediate, name;
+        String original, intermediate;
 
+        @Getter(onMethod = @__(@Override))
+        @Nullable
+        String name;
+
+        @Nullable
         String desc, owner;
         
         @Getter(onMethod = @__(@Override))

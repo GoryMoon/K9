@@ -3,25 +3,19 @@ package com.tterrag.k9.commands;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.StringWriter;
-import java.security.AccessControlException;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import discord4j.core.spec.EmbedCreateSpec;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.math.NumberUtils;
 
-import com.google.common.base.Charsets;
 import com.google.common.base.Joiner;
 import com.google.common.base.Strings;
 import com.tterrag.k9.K9;
@@ -35,7 +29,6 @@ import com.tterrag.k9.listeners.CommandListener;
 import com.tterrag.k9.trick.Trick;
 import com.tterrag.k9.util.ActivityUtil;
 import com.tterrag.k9.util.BakedMessage;
-import com.tterrag.k9.util.EmbedCreator;
 import com.tterrag.k9.util.Monos;
 import com.tterrag.k9.util.TypeBinding;
 import com.tterrag.k9.util.TypeBindingPersistentMap;
@@ -76,9 +69,9 @@ import discord4j.rest.util.Image.Format;
 import discord4j.rest.util.Permission;
 import discord4j.common.util.Snowflake;
 import lombok.SneakyThrows;
-import lombok.Value;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.util.function.Tuple2;
@@ -87,13 +80,8 @@ import reactor.util.function.Tuples;
 @Slf4j
 @Command
 public class CommandClojure extends CommandBase {
-    
-    @Value
-    private static class ExecutionResult {
-        Object result;
-        @Accessors(fluent = true)
-        boolean deleteSelf;
-        
+
+    private record ExecutionResult(@Nullable Object result, @Accessors(fluent = true) boolean deleteSelf) {
         static ExecutionResult from(APersistentMap map) {
             return new ExecutionResult(map.get(Clojure.read(":res")), (Boolean) map.get(Clojure.read(":delete-self")));
         }
@@ -151,7 +139,7 @@ public class CommandClojure extends CommandBase {
                     .bindOptional("joined", Member::getJoinTime, Instant.class)
                     .bindRecursive("presence", m -> m.getPresence().block(), new TypeBinding<Presence>("Presence")
                         .bind("status", p -> p.getStatus().toString())
-                        .bindRecursiveOptional("activity", p -> p.getActivity(), new TypeBinding<Activity>("Activity")
+                        .bindRecursiveOptional("activity", Presence::getActivity, new TypeBinding<Activity>("Activity")
                                 .bind("type", a -> a.getType().toString())
                                 .bind("name", Activity::getName)
                                 .bindOptional("stream_url", Activity::getStreamingUrl, String.class)
@@ -184,7 +172,7 @@ public class CommandClojure extends CommandBase {
                 .map(guild -> new AFn() {
 
             @Override
-            public Object invoke(Object id) {
+            public @Nullable Object invoke(Object id) {
                 return guild.getClient().getMemberById(guild.getId(), Snowflake.of(((Number)id).longValue()))
                         .map(m -> TypeBindingPersistentMap.create(memberBinding, m))
                         .single()
@@ -203,17 +191,14 @@ public class CommandClojure extends CommandBase {
             final TypeBinding<Role> binding = new TypeBinding<Role>("Role")
                     .bind("id", r -> r.getId().asLong())
                     .bind("name", Role::getName)
-                    .bind("color", r -> new int[] {r.getColor().getRed(), r.getColor().getGreen(), r.getColor().getBlue()})
+                    .bind("color", r -> new int[] {r.getPrimaryColor().getRed(), r.getPrimaryColor().getGreen(), r.getPrimaryColor().getBlue()})
                     .bind("hoisted", Role::isHoisted)
                     .bind("mentionable", Role::isMentionable)
                     .bind("everyone", Role::isEveryone);
             
             @Override
             public Object invoke(Object id) {
-                Role ret = null;
-                if (guild != null) {
-                    ret = guild.getRoleById(Snowflake.of(((Number)id).longValue())).block();
-                }
+                Role ret = guild.getRoleById(Snowflake.of(((Number) id).longValue())).block();
                 if (ret == null) {
                     throw new IllegalArgumentException("Could not find role for ID");
                 }
@@ -244,9 +229,8 @@ public class CommandClojure extends CommandBase {
                 .bindOptional("icon", g -> g.getIconUrl(Format.WEB_P), String.class)
                 .bindOptional("splash", g -> g.getSplashUrl(Format.WEB_P), String.class)
                 .bind("owner", g -> g.getOwnerId().asLong())
-                .bind("region", Guild::getRegionId)
                 .bind("member_count", Guild::getMemberCount);
-        
+
         // Simple data bean representing the current guild
         addContextVar("guild", ctx -> ctx.getGuild().map(g -> TypeBindingPersistentMap.create(guildBinding, g)));
         
@@ -318,7 +302,7 @@ public class CommandClojure extends CommandBase {
                 .map(channels -> new AFn() {
 
             @Override
-            public Object invoke(Object arg1) {
+            public @Nullable Object invoke(Object arg1) {
                 return Flux.fromIterable(channels)
                         .filterWhen(c -> Mono.just(c)
                                 .ofType(GuildChannel.class)
@@ -441,12 +425,12 @@ public class CommandClojure extends CommandBase {
                     return new AFn() {
     
                         @Override
-                        public Object invoke() {
+                        public @Nullable Object invoke() {
                             return invoke(PersistentVector.create());
                         }
     
                         @Override
-                        public Object invoke(Object args) {
+                        public @Nullable Object invoke(Object args) {
                             return t.process(ctx, (Object[]) Clojure.var("clojure.core", "to-array").invoke(args)).block();
                         }
                         
@@ -473,7 +457,7 @@ public class CommandClojure extends CommandBase {
                 Clojure.read(":namespace"), Clojure.read("k9.sandbox"),
                 Clojure.read(":refer-clojure"), false,
                 Clojure.read(":init"), read_string.invoke(Joiner.on('\n').join(
-                        IOUtils.readLines(K9.class.getResourceAsStream("/sandbox-init.clj"), Charsets.UTF_8))));
+                        IOUtils.readLines(Objects.requireNonNull(K9.class.getResourceAsStream("/sandbox-init.clj")), StandardCharsets.UTF_8))));
     }
     
     private final Map<String, Function<@NonNull CommandContext, Mono<?>>> contextVars = new LinkedHashMap<>();
@@ -521,18 +505,19 @@ public class CommandClojure extends CommandBase {
                 return e;
             })
             .onErrorResume(TimeoutException.class, $ -> ctx.error("That took too long to execute!"))
-            .onErrorResume(e -> e instanceof AccessControlException || e instanceof SecurityException, $ -> ctx.error("Sorry, you're not allowed to do that!"))
+            .onErrorResume(e -> e instanceof SecurityException, $ -> ctx.error("Sorry, you're not allowed to do that!"))
             .onErrorResume(e -> e instanceof ArityException && SANDBOX_METHOD_NAME.matcher(((ArityException) e).name).matches(), e -> ctx.error("Incorrect number of arguments (" + ((ArityException) e).actual  + ")"))
             .onErrorResume(e -> e instanceof ArityException && ((ArityException) e).name.equals("sandbox/exec"), e -> ctx.error("Too many closing parentheses."))
             .onErrorResume(ctx::error)
             .map(ExecutionResult::from)
             .flatMap(execResult -> {
-                Object res = execResult.getResult();
+                Object res = execResult.result();
                 BakedMessage msg = new BakedMessage();
-                if (res instanceof EmbedCreator.EmbedBuilder) {
-                    msg = msg.withEmbed((EmbedCreator.EmbedBuilder) res);
-                } else if (res instanceof BakedMessage) {
-                    msg = (BakedMessage) res;
+
+                if (res instanceof EmbedCreateSpec.Builder builder) {
+                    msg = msg.withEmbed(builder);
+                } else if (res instanceof BakedMessage bakedMessage) {
+                    msg = bakedMessage;
                 } else {
                     if (res == null) {
                         res = sw.getBuffer();
@@ -557,9 +542,9 @@ public class CommandClojure extends CommandBase {
                 .collect(Collectors.joining(" "));
     }
     
-    private static String asLiteral(Object arg) {
+    private static String asLiteral(@Nullable Object arg) {
         if (arg instanceof String) {
-            if (NumberUtils.isNumber((String) arg)) {
+            if (NumberUtils.isCreatable((String) arg)) {
                 // Clojure does not handle java literals perfectly, such as strings like "4D",
                 // so we parse and re-encode the number as entirely numeric.
                 return NumberUtils.createNumber((String) arg).toString();

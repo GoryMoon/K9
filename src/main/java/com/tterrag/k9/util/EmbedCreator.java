@@ -9,7 +9,6 @@ import discord4j.core.spec.legacy.LegacyEmbedCreateSpec;
 import discord4j.rest.util.Color;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.Value;
 
 @Builder(builderClassName = "EmbedBuilder")
 @Getter
@@ -38,14 +37,9 @@ public class EmbedCreator implements Consumer<LegacyEmbedCreateSpec> {
             return this.fields.size();
         }
     }
-    
-    @Value
-    private static class EmbedField {
-        
-        String title;
-        String description;
-        boolean inline;
-        
+
+    private record EmbedField(String title, String description, boolean inline) {
+
     }
     
     private final String title;
