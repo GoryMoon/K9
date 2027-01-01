@@ -40,14 +40,10 @@ import se.gory_moon.lj.LeaveJoinListener;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.Scanner;
 
 @Slf4j
@@ -65,7 +61,7 @@ public class K9 {
         
         @Parameter(names = "--ltkey", hidden = true)
         private String loveTropicsKey;
-        
+
         @Parameter(names = " --mindonation", hidden = true)
         private int minDonation = 25;
         
@@ -80,17 +76,6 @@ public class K9 {
     }
 
     public static void main(String[] argv) {
-        String policyPath = "/policies/app.policy";
-        URL policy = K9.class.getResource(policyPath);
-        Objects.requireNonNull(policy, () -> "Could not find policy resource at " + policyPath);
-
-        System.setProperty("java.security.policy", policy.toString());
-
-        Path currentDir = Paths.get(".");
-        if (!Files.isReadable(currentDir)) {
-            throw new RuntimeException("Cannot read current working directory: " + currentDir.toAbsolutePath());
-        }
-        
         String protocol = K9.class.getResource("").getProtocol();
         if (!"jar".equals(protocol)) { // Only enable this in IDEs
             Hooks.onOperatorDebug();

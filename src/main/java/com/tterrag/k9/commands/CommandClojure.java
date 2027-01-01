@@ -17,7 +17,6 @@ import com.tterrag.k9.util.*;
 import com.tterrag.k9.util.annotation.NonNull;
 import com.tterrag.k9.util.annotation.Nullable;
 import discord4j.common.util.Snowflake;
-import discord4j.core.DiscordClient;
 import discord4j.core.object.Embed;
 import discord4j.core.object.Embed.*;
 import discord4j.core.object.entity.*;
@@ -35,6 +34,7 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.math.NumberUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 import reactor.util.function.Tuple2;
 import reactor.util.function.Tuples;
 
@@ -43,8 +43,8 @@ import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeoutException;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -53,48 +53,38 @@ import java.util.stream.Collectors;
 @Command
 public class CommandClojure extends CommandBase {
 
-    private record ExecutionResult(@Nullable Object result, boolean deleteSelf) {
-        static ExecutionResult from(APersistentMap map) {
-            return new ExecutionResult(map.get(Clojure.read(":res")), (Boolean) map.get(Clojure.read(":delete-self")));
+    static final class SandboxTimeoutError extends Error {
+        SandboxTimeoutError() {
+            super("Clojure execution timed out");
         }
     }
-    
+
+    record ExecutionResult(@Nullable Object result, boolean deleteSelf) {
+        static ExecutionResult from(APersistentMap map) {
+            return new ExecutionResult(map.get(Clojure.read(":res")), Boolean.TRUE.equals(map.get(Clojure.read(":delete-self"))));
+        }
+    }
+
+    private static final long SANDBOX_TIMEOUT_MS = 2000L;
+
     private static final Flag FLAG_NOFN = new SimpleFlag('l', "literal", "Used to force result to be interpreted literally, will not attempt to invoke as a function even if the code returns an IFn", false);
-    
+
     private static final SentenceArgument ARG_EXPR = new SentenceArgument("expression", "The clojure expression to evaluate.", true);
-    
-    private static final Class<?>[] BLACKLIST_CLASSES = {
-            Thread.class
-    };
-    
-    // Blacklist accessing discord functions
-    private static final String[] BLACKLIST_PACKAGES = {
-            K9.class.getPackage().getName(),
-            DiscordClient.class.getPackage().getName(),
-    };
-    
-    private final IFn sandbox;
-    
+
+    private static final AtomicInteger SANDBOX_THREAD_COUNT = new AtomicInteger(0);
+
+    private final ExecutorService sandboxExecutor = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "K9-Clojure-Sandbox-" + SANDBOX_THREAD_COUNT.incrementAndGet());
+        t.setDaemon(true);
+        return t;
+    });
+
+    private final Object sandbox;
+    private final IFn evalSandboxFn;
+
     @SneakyThrows
     public CommandClojure() {
         super("clj", false);
-
-        // Make sure to load in clojail
-        Clojure.var("clojure.core", "require").invoke(Clojure.read("[clojail core jvm testers]"));
-
-        // Convenience declarations of used functions
-        IFn read_string = Clojure.var("clojure.core", "read-string");
-        IFn sandboxfn = Clojure.var("clojail.core", "sandbox");
-        Var secure_tester = (Var) Clojure.var("clojail.testers", "secure-tester");
-        
-        // Load these to add new blacklisted resources
-        IFn blacklist_objects = Clojure.var("clojail.testers", "blacklist-objects");
-        IFn blacklist_packages = Clojure.var("clojail.testers", "blacklist-packages");
-
-        // Create our tester with custom blacklist
-        Object tester = Clojure.var("clojure.core/conj").invoke(secure_tester.getRawRoot(),
-                blacklist_objects.invoke(PersistentVector.create((Object[]) BLACKLIST_CLASSES)),
-                blacklist_packages.invoke(PersistentVector.create((Object[]) BLACKLIST_PACKAGES)));
 
         /* == Setting up Context == */
 
@@ -270,29 +260,27 @@ public class CommandClojure extends CommandBase {
         // Add the current message
         addContextVar("message", ctx -> Mono.just(ctx.getMessage()).map(m -> TypeBindingPersistentMap.create(messageBinding, m)));
 
-        // Provide a lookup function for ID->message
-        addContextVar("messages", ctx -> ctx.getGuild()
-                .flatMapMany(g -> g.getChannels().ofType(MessageChannel.class))
-                .switchIfEmpty(ctx.getChannel())
-                .collectList()
-                .map(channels -> new AFn() {
+        // Provide a lookup function for ID->message (fetches channels lazily on invocation)
+        addContextVar("messages", ctx -> Mono.just(new AFn() {
 
             @Override
             public @Nullable Object invoke(Object arg1) {
-                return Flux.fromIterable(channels)
+                return ctx.getGuild()
+                        .flatMapMany(g -> g.getChannels().ofType(MessageChannel.class))
+                        .switchIfEmpty(ctx.getChannel())
                         .filterWhen(c -> Mono.just(c)
                                 .ofType(GuildChannel.class)
                                 .flatMap(gc -> gc.getEffectivePermissions(ctx.getAuthorId().get()))
                                 .map(p -> p.contains(Permission.VIEW_CHANNEL))
                                 .defaultIfEmpty(true))
-                        .flatMap(c -> c.getMessageById(Snowflake.of(((Number)arg1).longValue()))
+                        .flatMap(c -> c.getMessageById(Snowflake.of(((Number) arg1).longValue()))
                                 .onErrorResume(ClientException.class, $ -> Mono.empty()))
                         .next()
                         .switchIfEmpty(ctx.error(new IllegalArgumentException("No message found")))
                         .map(m -> TypeBindingPersistentMap.create(messageBinding, m))
                         .block();
             }
-            
+
             @Override
             public String toString() {
                 return "Function:\n\tMessage ID -> Message\n\nSee Also: `*message*`";
@@ -425,65 +413,92 @@ public class CommandClojure extends CommandBase {
         }))));
         
         // Used only by us, to delete the invoking message after sandbox is finished
-        addContextVar("delete-self", ctx -> Mono.just(ThreadLocal.withInitial(() -> false)));
-        
-        // Create a sandbox, 2000ms timeout, under domain k9.sandbox, and running the sandbox-init.clj script before execution
-        this.sandbox = (IFn) sandboxfn.invoke(tester,
-                Clojure.read(":timeout"), 2000L,
-                Clojure.read(":namespace"), Clojure.read("k9.sandbox"),
-                Clojure.read(":refer-clojure"), false,
-                Clojure.read(":init"), read_string.invoke(Joiner.on('\n').join(
-                        IOUtils.readLines(Objects.requireNonNull(K9.class.getResourceAsStream("/sandbox-init.clj")), StandardCharsets.UTF_8))));
+        addContextVar("delete-self", ctx -> Mono.just(new Atom(false)));
+
+        // Load our host-side SCI bridge namespace
+        Clojure.var("clojure.core", "require").invoke(Clojure.read("k9.sci-sandbox"));
+        IFn createSandboxFn = Clojure.var("k9.sci-sandbox", "create-sandbox");
+        this.evalSandboxFn = Clojure.var("k9.sci-sandbox", "eval-sandbox");
+
+        String initSource = Joiner.on('\n').join(
+                IOUtils.readLines(Objects.requireNonNull(K9.class.getResourceAsStream("/sandbox-init.clj")), StandardCharsets.UTF_8));
+
+        AFn timeoutErrorFn = new AFn() {
+            @Override
+            public Object invoke() {
+                throw new SandboxTimeoutError();
+            }
+        };
+
+        this.sandbox = createSandboxFn.invoke(new ArrayList<>(contextVars.keySet()), initSource, timeoutErrorFn);
     }
-    
+
     private final Map<String, Function<@NonNull CommandContext, Mono<?>>> contextVars = new LinkedHashMap<>();
-    
+
     private void addContextVar(String name, Function<@NonNull CommandContext, Mono<?>> factory) {
-        String var = "*" + name + "*";
-        ((Var) Clojure.var("k9.sandbox", var)).setDynamic().bindRoot(new PersistentArrayMap(new Object[0]));
-        contextVars.put(var, factory);
+        contextVars.put("*" + name + "*", factory);
     }
-    
+
+    @Override
+    public void onShutdown() {
+        sandboxExecutor.shutdownNow();
+    }
+
     @Override
     public Mono<?> process(CommandContext ctx) {
         return exec(ctx, ctx.getArg(ARG_EXPR))
                 .map(msg -> msg.withContent(Strings.nullToEmpty(msg.getContent())))
                 .flatMap(ctx::reply);
     }
-    
-    private static final Pattern SANDBOX_METHOD_NAME = Pattern.compile("sandbox/eval\\d+/fn--\\d+");
-        
-    public Mono<BakedMessage> exec(CommandContext ctx, String code, Object... args) {
-        StringWriter sw = new StringWriter();
-        
-        final Map<Object, Object> initial = new HashMap<>();
-        initial.put(Clojure.var("clojure.core", "*out*"), sw);
-        initial.put(Clojure.var("clojure.core", "*in*"), new LineNumberingPushbackReader(new InputStreamReader(System.in)) {
-            
+
+    private static final Pattern SCI_ARITY_PATTERN = Pattern.compile("Wrong number of args \\((\\d+)\\) passed to:");
+
+    APersistentMap eval(String code, boolean noFn, Map<String, Object> bindings, StringWriter outWriter, long timeoutMs, Object... args) throws Exception {
+        Map<String, Object> effectiveBindings = new HashMap<>(bindings);
+        effectiveBindings.putIfAbsent("*delete-self*", new Atom(false));
+
+        String form = "(exec " + code + " " + noFn + " " + parseArgs(args) + ")";
+        LineNumberingPushbackReader inReader = new LineNumberingPushbackReader(new InputStreamReader(System.in)) {
             @Override
             public int read() {
                 throw new UnsupportedOperationException("No standard input available.");
             }
-        });
+        };
+
+        Future<Object> future = sandboxExecutor.submit(() ->
+                evalSandboxFn.invoke(sandbox, form, PersistentArrayMap.create(effectiveBindings), outWriter, inReader, timeoutMs));
+        try {
+            return (APersistentMap) future.get(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            future.cancel(true);
+            throw e;
+        } catch (InterruptedException e) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            throw e;
+        }
+    }
+
+    public Mono<BakedMessage> exec(CommandContext ctx, String code, Object... args) {
+        StringWriter sw = new StringWriter();
 
         return Flux.fromIterable(contextVars.entrySet())
-            .flatMap(e -> e.getValue().apply(ctx).map(v -> Tuples.of(Clojure.var("k9.sandbox", e.getKey()), v)))
-            .collectMap(Tuple2::getT1, Tuple2::getT2, () -> initial)
-            .map(bindings -> (APersistentMap) sandbox.invoke(Clojure.read("(exec " + code + " " + ctx.hasFlag(FLAG_NOFN) + " " + parseArgs(args) + ")"), PersistentArrayMap.create(bindings)))
+            .flatMap(e -> e.getValue().apply(ctx).map(v -> Tuples.of(e.getKey(), v)))
+            .collectMap(Tuple2::getT1, Tuple2::getT2, HashMap::new)
+            .flatMap(bindings -> Mono.fromCallable(() -> eval(code, ctx.hasFlag(FLAG_NOFN), bindings, sw, SANDBOX_TIMEOUT_MS, args))
+                    .subscribeOn(Schedulers.boundedElastic()))
             .onErrorMap(e -> {
                 log.error("Clojure error trace: ", e);
-                if (e instanceof ExecutionException) {
-                    Throwable cause = e.getCause();
-                     if (cause != null) {
-                         return cause;
-                     }
-                }
-                return e;
+                return unwrapSandboxError(e);
             })
-            .onErrorResume(TimeoutException.class, $ -> ctx.error("That took too long to execute!"))
-            .onErrorResume(e -> e instanceof SecurityException, $ -> ctx.error("Sorry, you're not allowed to do that!"))
-            .onErrorResume(e -> e instanceof ArityException && SANDBOX_METHOD_NAME.matcher(((ArityException) e).name).matches(), e -> ctx.error("Incorrect number of arguments (" + ((ArityException) e).actual  + ")"))
-            .onErrorResume(e -> e instanceof ArityException && ((ArityException) e).name.equals("sandbox/exec"), e -> ctx.error("Too many closing parentheses."))
+            .onErrorResume(e -> e instanceof TimeoutException || e instanceof SandboxTimeoutError,
+                    $ -> ctx.error("That took too long to execute!"))
+            .onErrorResume(CommandClojure::isSecurityOrDeniedError,
+                    $ -> ctx.error("Sorry, you're not allowed to do that!"))
+            .onErrorResume(CommandClojure::isExtraParenError,
+                    $ -> ctx.error("Too many closing parentheses."))
+            .onErrorResume(e -> extractArityMismatch(e) != null,
+                    e -> ctx.error("Incorrect number of arguments (" + extractArityMismatch(e) + ")"))
             .onErrorResume(ctx::error)
             .map(ExecutionResult::from)
             .flatMap(execResult -> {
@@ -511,14 +526,52 @@ public class CommandClojure extends CommandBase {
                 return Mono.just(msg);
             });
     }
-    
-    private static String parseArgs(Object... args) {
+
+    private static Throwable unwrapSandboxError(Throwable e) {
+        Throwable cur = e;
+        while (cur instanceof ExecutionException && cur.getCause() != null) {
+            cur = cur.getCause();
+        }
+        return cur;
+    }
+
+    private static boolean isSecurityOrDeniedError(Throwable e) {
+        if (e instanceof SecurityException) {
+            return true;
+        }
+        String msg = e.getMessage();
+        return msg != null && msg.contains("is not allowed");
+    }
+
+    private static boolean isExtraParenError(Throwable e) {
+        if (e instanceof ArityException arity && "k9.sandbox/exec".equals(arity.name)) {
+            return true;
+        }
+        String msg = e.getMessage();
+        return msg != null && (msg.contains("Unmatched delimiter: )") || msg.contains("k9.sandbox/exec"));
+    }
+
+    private static @Nullable String extractArityMismatch(Throwable e) {
+        if (e instanceof ArityException arity) {
+            return String.valueOf(arity.actual);
+        }
+        String msg = e.getMessage();
+        if (msg != null) {
+            var m = SCI_ARITY_PATTERN.matcher(msg);
+            if (m.find()) {
+                return m.group(1);
+            }
+        }
+        return null;
+    }
+
+    static String parseArgs(Object... args) {
         return Arrays.stream(args)
                 .map(CommandClojure::asLiteral)
                 .collect(Collectors.joining(" "));
     }
-    
-    private static String asLiteral(@Nullable Object arg) {
+
+    static String asLiteral(@Nullable Object arg) {
         if (arg instanceof String) {
             if (NumberUtils.isCreatable((String) arg)) {
                 // Clojure does not handle java literals perfectly, such as strings like "4D",
