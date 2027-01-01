@@ -12,6 +12,7 @@ import org.apache.commons.io.IOUtils;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
@@ -31,7 +32,13 @@ public class TinyV1Parser implements Parser<File, TinyMapping> {
 
     @Override
     public List<TinyMapping> parse(File input) throws IOException {
-        List<String> lines = IOUtils.readLines(new GZIPInputStream(new FileInputStream(input)), StandardCharsets.UTF_8);
+        List<String> lines;
+
+        try {
+            lines = IOUtils.readLines(new GZIPInputStream(new FileInputStream(input)), StandardCharsets.UTF_8);
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
+        }
 
         String header = lines.removeFirst();
         String[] headerinfo = header.split("\t");

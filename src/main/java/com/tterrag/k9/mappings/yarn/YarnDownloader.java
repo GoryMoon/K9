@@ -1,7 +1,9 @@
 package com.tterrag.k9.mappings.yarn;
 
 import com.google.common.base.Preconditions;
-import com.google.gson.*;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 import com.tterrag.k9.mappings.MappingDownloader;
 import com.tterrag.k9.mappings.NoSuchVersionException;

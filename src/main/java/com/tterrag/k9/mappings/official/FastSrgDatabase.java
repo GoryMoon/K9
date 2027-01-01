@@ -7,6 +7,7 @@ import com.tterrag.k9.mappings.NameType;
 import com.tterrag.k9.mappings.NoSuchVersionException;
 import com.tterrag.k9.mappings.srg.SrgDatabase;
 import com.tterrag.k9.mappings.srg.SrgMapping;
+import com.tterrag.k9.util.annotation.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
@@ -31,6 +32,7 @@ public class FastSrgDatabase extends SrgDatabase {
         return super.addMapping(mapping);
     }
 
+    @Nullable
     public SrgMapping getClassMapping(String original) {
         return classMap.get(original);
     }

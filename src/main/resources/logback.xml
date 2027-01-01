@@ -136,16 +136,16 @@
   </logger>
   
   <logger name="discord4j.dispatch" level="INFO" />
-  
+
   <logger name="discord4j.gateway.inbound" level="DEBUG">
   	<appender-ref ref="NOP" />
   </logger>
  
-  <logger name="io.netty" level="DEBUG">
+  <logger name="io.netty" level="DEBUG" additivity="false">
   	<appender-ref ref="FILE-NETTY" />
   </logger>
   
-  <logger name="reactor" level="DEBUG">
+  <logger name="reactor" level="DEBUG" additivity="false">
   	<appender-ref ref="FILE-REACTOR" />
   </logger>
 
@@ -158,7 +158,7 @@
   	<appender-ref ref="STDOUT" />
   </logger>
   
-  <logger name="org.pircbotx" level="DEBUG">
+  <logger name="org.pircbotx" level="DEBUG" additivity="false">
   	<appender-ref ref="FILE-IRC" />
   </logger>
 

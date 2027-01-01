@@ -20,6 +20,7 @@ import discord4j.core.object.entity.User;
 import discord4j.core.object.entity.channel.TextChannel;
 import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.core.spec.MessageEditSpec;
+import discord4j.discordjson.possible.Possible;
 import discord4j.rest.util.Permission;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
@@ -100,9 +101,9 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
                         
                         // If there are less than three votes, call it off
                         if (votes1 + votes2 - 2 < 0) {
-                            result.edit().withContentOrNull("That's not enough votes for me to commit murder, sorry.").subscribe();
+                            result.edit().withContentOrNull("That's not enough votes for me to commit murder, sorry.").withEmbeds(Possible.of(Optional.empty())).subscribe();
                         } else if (votes1 == votes2) {
-                            result.edit().withContentOrNull("It's a tie, we're all losers today.").subscribe();
+                            result.edit().withContentOrNull("It's a tie, we're all losers today.").withEmbeds(Possible.of(Optional.empty())).subscribe();
                         } else {
                             int winner = votes1 > votes2 ? q1 : q2;
                             int loser = winner == q1 ? q2 : q1;
@@ -127,7 +128,7 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
                                 storage.get(ctx).ifPresent(data -> data.remove(loser));
                                 results.addField(SKULL.getRaw() + " Here lies quote #" + loser + ". May it rest in peace. " + SKULL.getRaw(), loserQuote.print(true), false);
                             }
-                            runoffResult.edit().withEmbeds(results.build()).block();
+                            runoffResult.edit().withContent(Possible.of(Optional.empty())).withEmbeds(results.build()).block();
                         }
                     }
                 } finally {
@@ -140,7 +141,7 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
                 final long time = this.time.get(); // Make sure this stays the same throughout this battle stage
 
                 Message msg = existingMessage != null ?
-                        existingMessage.edit().withEmbeds(msgSupplier.getMessage(time, time)).block()
+                        existingMessage.edit().withContent(Possible.of(Optional.empty())).withEmbeds(msgSupplier.getMessage(time, time)).block()
                         :
                         ctx.reply(msgSupplier.getMessage(time, time)).block();
 
@@ -180,7 +181,7 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
             }
             
             private <T> @Nullable T cancel(Message msg) {
-                msg.edit().withContentOrNull("All battles canceled.").subscribe();
+                msg.edit().withContentOrNull("All battles canceled.").withEmbeds(Possible.of(Optional.empty())).subscribe();
                 msg.removeAllReactions().subscribe();
                 allBattles.remove(msg);
                 return null;
@@ -457,7 +458,7 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
         } else if (ctx.hasFlag(FLAG_REMOVE)) {
             int index = Integer.parseInt(ctx.getFlag(FLAG_REMOVE));
             Optional<Quote> quote = storage.get(ctx).map(m -> m.get(index));
-            if (Boolean.FALSE.equals(REMOVE_PERMS.matches(ctx).block()) && quote.flatMap(q -> ctx.getAuthorId().map(Snowflake::asLong).map(s -> s != q.getOwner())).orElse(true)) {
+            if (!Boolean.TRUE.equals(REMOVE_PERMS.matches(ctx).block()) && quote.flatMap(q -> ctx.getAuthorId().map(Snowflake::asLong).map(s -> s != q.getOwner())).orElse(true)) {
                 return ctx.error("You do not have permission to remove quotes!");
             }
             Quote removed = storage.get(ctx.getMessage()).block().remove(index);
@@ -523,7 +524,7 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
                             .build();
                     return ctx.reply(info);
                 } else if (ctx.hasFlag(FLAG_CREATOR)) {
-                    if (Boolean.FALSE.equals(REMOVE_PERMS.matches(ctx).block())) {
+                    if (!Boolean.TRUE.equals(REMOVE_PERMS.matches(ctx).block())) {
                         return ctx.error("You do not have permission to update quote creators.");
                     }
                     String creatorName = NullHelper.notnull(ctx.getFlag(FLAG_CREATOR), "CommandContext#getFlag");

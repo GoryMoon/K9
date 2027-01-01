@@ -201,7 +201,7 @@ public class CommandCurse extends CommandBase {
             var mainpg = EmbedCreateSpec.builder()
                     .title(title)
                     .color(discord4j.rest.util.Color.of(color))
-                    .author(authorName, authorIcon, "https://minecraft.curseforge.com/members/" + user)
+                    .author(authorName, "https://minecraft.curseforge.com/members/" + user, authorIcon)
                     .thumbnail(avatar)
                     .timestamp(Instant.now())
                     .footer("Info provided by CurseForge", null);
@@ -238,7 +238,7 @@ public class CommandCurse extends CommandBase {
                             .title(title)
                             .description("Mods page " + (i + 1) + "/" + pages)
                             .color(discord4j.rest.util.Color.of(color))
-                            .author(authorName, authorIcon, "https://minecraft.curseforge.com/members/" + user)
+                            .author(authorName, "https://minecraft.curseforge.com/members/" + user, authorIcon)
                             .timestamp(Instant.now())
                             .thumbnail(avatar);
 

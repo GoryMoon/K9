@@ -39,11 +39,14 @@ public class OfficialMapping implements Mapping {
     Mapping owner;
 
     @Getter(onMethod_ = {@Override})
+    @Nullable
     String desc;
 
+    @Nullable
     String parameters, returnType;
 
     @Getter(onMethod_ = {@Override})
+    @Nullable
     String original;
 
     @Getter(onMethod_ = {@Override})
@@ -143,7 +146,7 @@ public class OfficialMapping implements Mapping {
             if (srgs == null) {
                 intermediate = "";
             } else if (type == MappingType.CLASS) {
-                intermediate = Optional.of(srgs.getClassMapping(original)).map(Mapping::getIntermediate).orElse("");
+                intermediate = Optional.ofNullable(srgs.getClassMapping(original)).map(Mapping::getIntermediate).orElse("");
                 if (!intermediate.isEmpty() && intermediate.startsWith("net/minecraft/src/C_")) {
                     // SRG classnames are purely used to make exports not contain mojmaps.
                     // Remap to mojmap classnames here.

@@ -1,2 +1,2 @@
-@org.jspecify.annotations.NullMarked // Don't reference our own annotations
+@javax.annotation.ParametersAreNonnullByDefault
 package com.tterrag.k9.util.annotation;

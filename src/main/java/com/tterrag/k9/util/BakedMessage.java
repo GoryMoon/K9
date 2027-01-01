@@ -4,6 +4,7 @@ import com.tterrag.k9.util.annotation.Nullable;
 import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.channel.MessageChannel;
 import discord4j.core.spec.EmbedCreateSpec;
+import discord4j.core.spec.EmbedCreateSpec.Builder;
 import discord4j.core.spec.MessageCreateFields;
 import discord4j.core.spec.MessageCreateSpec;
 import discord4j.core.spec.MessageEditSpec;
@@ -16,6 +17,7 @@ import lombok.With;
 import reactor.core.publisher.Mono;
 
 import java.io.InputStream;
+import java.util.List;
 
 @With
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
@@ -24,8 +26,8 @@ public class BakedMessage {
 
     @Nullable
     private final String content;
-    @javax.annotation.Nullable
-    private final EmbedCreateSpec.Builder embed;
+    @Nullable
+    private final Builder embed;
     @Nullable
     private final InputStream file;
     private final String fileName;
@@ -52,10 +54,10 @@ public class BakedMessage {
         return channel.createMessage(builder.build());
     }
 
+    @SuppressWarnings("DataFlowIssue")
     public Mono<Message> update(Message message) {
-        return message.edit(MessageEditSpec.builder()
-                .contentOrNull(content)
-                .embedsOrNull(embed != null ? embed.build() : null)
-                .build());
+        return message.edit(MessageEditSpec.create()
+                .withContentOrNull(content)
+                .withEmbedsOrNull(embed != null ? List.of(embed.build()) : null));
     }
 }

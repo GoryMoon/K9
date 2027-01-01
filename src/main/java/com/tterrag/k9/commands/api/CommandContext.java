@@ -14,7 +14,6 @@ import discord4j.core.object.entity.User;
 import discord4j.core.object.entity.channel.MessageChannel;
 import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.core.spec.MessageCreateSpec;
-import discord4j.discordjson.possible.Possible;
 import discord4j.rest.util.AllowedMentions;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -38,27 +37,31 @@ public class CommandContext {
 
     private final K9 k9;
     private final Message message;
-    private final Possible<Snowflake> guildId;
-    @With(onMethod = @__({ @NonNull }))
+    @Nullable
+    @Getter(AccessLevel.NONE)
+    private final Snowflake guildId;
+    @Nullable
+    @Getter(AccessLevel.NONE)
+    private final User author;
+    @With(onMethod_ = {@NonNull})
     private final Map<Flag, String> flags;
-    @With(onMethod = @__({ @NonNull }))
+    @With(onMethod_ = {@NonNull})
     private final Map<Argument<?>, String> args;
     
     // Cached monos
     private final Mono<Guild> guild;
     private final Mono<MessageChannel> channel;
-    private final Possible<User> author;
     private final Mono<Member> member;
 
     public CommandContext(K9 k9, MessageCreateEvent evt) {
-    	this(k9, evt.getMessage(), Possible.ofNullable(evt.getGuildId().orElse(null)));
+    	this(k9, evt.getMessage(), evt.getGuildId().orElse(null));
     }
     
-    public CommandContext(K9 k9, Message message, Possible<Snowflake> guildId) {
+    public CommandContext(K9 k9, Message message, @Nullable Snowflake guildId) {
         this(k9, message, guildId, new HashMap<>(), new HashMap<>());
     }
     
-    private CommandContext(K9 k9, Message message, Possible<Snowflake> guildId, Map<Flag, String> flags, Map<Argument<?>, String> args) {
+    private CommandContext(K9 k9, Message message, @Nullable Snowflake guildId, Map<Flag, String> flags, Map<Argument<?>, String> args) {
         this.k9 = k9;
     	this.message = message;
     	this.guildId = guildId;
@@ -67,7 +70,7 @@ public class CommandContext {
     	
     	this.guild = message.getGuild().cache();
     	this.channel = message.getChannel().cache();
-    	this.author = Possible.ofNullable(message.getAuthor().orElse(null));
+    	this.author = message.getAuthor().orElse(null);
     	this.member = message.getAuthorAsMember().cache();
     }
     
@@ -76,9 +79,13 @@ public class CommandContext {
     }
     
     public Optional<Snowflake> getGuildId() {
-        return guildId.toOptional();
+        return Optional.ofNullable(guildId);
     }
-    
+
+    public Optional<User> getAuthor() {
+        return Optional.ofNullable(author);
+    }
+
     public Snowflake getChannelId() {
         return getMessage().getChannelId();
     }
@@ -89,7 +96,7 @@ public class CommandContext {
     
     public Mono<String> getDisplayName() {
         return getMember().map(Member::getDisplayName)
-                .switchIfEmpty(Mono.justOrEmpty(getAuthor().map(User::getUsername).toOptional()))
+                .switchIfEmpty(Mono.justOrEmpty(getAuthor().map(User::getUsername)))
                 .switchIfEmpty(message.getWebhook().flatMap(w -> Mono.justOrEmpty(w.getName())))
                 .defaultIfEmpty("Unknown");
     }

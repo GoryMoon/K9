@@ -1,8 +1,7 @@
 package com.tterrag.k9.util;
 
 import com.tterrag.k9.util.annotation.Nullable;
-
-import javax.annotation.Nonnull;
+import com.tterrag.k9.util.annotation.NonNull;
 
 /**
  * Adapted from 
@@ -45,7 +44,7 @@ public final class NullHelper {
     }
 
     /**
-     * Returns its {@link Nonnull} argument unchanged as {@link Nullable}. Use this if you want to null-check values
+     * Returns its {@link NonNull} argument unchanged as {@link Nullable}. Use this if you want to null-check values
      * that are annotated non-null but are known not to be.
      */
     public static @Nullable <P> P untrust(P o) {

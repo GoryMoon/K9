@@ -15,6 +15,7 @@ import com.tterrag.k9.listeners.CommandListener;
 import com.tterrag.k9.trick.Trick;
 import com.tterrag.k9.util.*;
 import com.tterrag.k9.util.annotation.NonNull;
+import com.tterrag.k9.util.annotation.Nullable;
 import discord4j.common.util.Snowflake;
 import discord4j.core.DiscordClient;
 import discord4j.core.object.Embed;
@@ -25,16 +26,13 @@ import discord4j.core.object.entity.channel.MessageChannel;
 import discord4j.core.object.entity.channel.TextChannel;
 import discord4j.core.object.presence.Activity;
 import discord4j.core.object.presence.Presence;
-import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.rest.http.client.ClientException;
 import discord4j.rest.util.Image.Format;
 import discord4j.rest.util.Permission;
 import lombok.SneakyThrows;
-import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.math.NumberUtils;
-import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.util.function.Tuple2;
@@ -55,7 +53,7 @@ import java.util.stream.Collectors;
 @Command
 public class CommandClojure extends CommandBase {
 
-    private record ExecutionResult(@Nullable Object result, @Accessors(fluent = true) boolean deleteSelf) {
+    private record ExecutionResult(@Nullable Object result, boolean deleteSelf) {
         static ExecutionResult from(APersistentMap map) {
             return new ExecutionResult(map.get(Clojure.read(":res")), (Boolean) map.get(Clojure.read(":delete-self")));
         }
@@ -103,10 +101,13 @@ public class CommandClojure extends CommandBase {
         // Defining all the context vars and the functions to bind them for a given CommandContext
 
         // A simple function that returns a map representing a user, given an User
+        @SuppressWarnings("deprecation")
         TypeBinding<Member> memberBinding = new TypeBinding<Member>("Member")
                     .bind("id", m -> m.getId().asLong())
                     .bind("name", Member::getUsername)
                     .bind("nick", Member::getDisplayName)
+                    .bindOptional("global_name", Member::getGlobalName, String.class)
+                    .bind("discriminator",  Member::getDiscriminator) // Deprecated
                     .bind("bot", Member::isBot)
                     .bind("avatar", Member::getAvatarUrl)
                     .bindOptional("joined", Member::getJoinTime, Instant.class)
@@ -202,6 +203,8 @@ public class CommandClojure extends CommandBase {
                 .bindOptional("icon", g -> g.getIconUrl(Format.WEB_P), String.class)
                 .bindOptional("splash", g -> g.getSplashUrl(Format.WEB_P), String.class)
                 .bind("owner", g -> g.getOwnerId().asLong())
+                .bind("locale", g -> g.getPreferredLocale().toLanguageTag())
+                .bind("region", g -> "deprecated")
                 .bind("member_count", Guild::getMemberCount);
 
         // Simple data bean representing the current guild
@@ -487,8 +490,8 @@ public class CommandClojure extends CommandBase {
                 Object res = execResult.result();
                 BakedMessage msg = new BakedMessage();
 
-                if (res instanceof EmbedCreateSpec.Builder builder) {
-                    msg = msg.withEmbed(builder);
+                if (res instanceof EmbedCreator.EmbedBuilder builder) {
+                    msg = msg.withEmbed(builder.build().get());
                 } else if (res instanceof BakedMessage bakedMessage) {
                     msg = bakedMessage;
                 } else {

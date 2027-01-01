@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.commons.io.IOUtils;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -23,7 +24,6 @@ public class SrgParser implements Parser<ZipFile, SrgMapping> {
     private final SrgDatabase db;
     
     @Override
-    @NonNull
     public List<SrgMapping> parse(ZipFile zip) throws IOException {
         List<String> staticMethods;
         List<String> srglines;
@@ -32,6 +32,8 @@ public class SrgParser implements Parser<ZipFile, SrgMapping> {
             staticMethods = IOUtils.readLines(zip.getInputStream(zip.getEntry("static_methods.txt")), StandardCharsets.UTF_8);
             srglines = IOUtils.readLines(zip.getInputStream(zip.getEntry("joined.srg")), StandardCharsets.UTF_8);
             excLines = IOUtils.readLines(zip.getInputStream(zip.getEntry("joined.exc")), StandardCharsets.UTF_8);
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
         }
         
         List<SrgMapping> ret = new ArrayList<>();

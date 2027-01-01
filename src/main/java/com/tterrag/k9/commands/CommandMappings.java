@@ -121,7 +121,7 @@ public abstract class CommandMappings<@NonNull M extends Mapping> extends Comman
             if (ctx.getGuildId().isEmpty()) {
                 return ctx.error("Cannot set default version in DMs.").then(Mono.empty());
             }
-            if (Boolean.FALSE.equals(DEFAULT_VERSION_PERMS.matches(ctx).block())) {
+            if (!Boolean.TRUE.equals(DEFAULT_VERSION_PERMS.matches(ctx).block())) {
                 return ctx.error("You do not have permission to update the default version!").then(Mono.empty());
             }
             String version = ctx.getFlag(FLAG_DEFAULT_VERSION);

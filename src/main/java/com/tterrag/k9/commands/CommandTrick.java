@@ -214,7 +214,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
                 return ctx.error("Invalid trick name \"" + trick + "\"");
             }
             boolean official = ctx.hasFlag(FLAG_OFFICIAL);
-            if (official && Boolean.FALSE.equals(OFFICIAL_PERMS.matches(ctx).block())) {
+            if (official && !Boolean.TRUE.equals(OFFICIAL_PERMS.matches(ctx).block())) {
                 return ctx.error("You do not have permission to set a trick as official.");
             }
             String args = ctx.getArg(ARG_PARAMS);
@@ -233,7 +233,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
                     args = codematcher.group(2).trim();
                 }
             }
-            if (ctx.getK9().getCommands().findCommand((Snowflake) null, trick).isPresent() && ctx.getAuthor().toOptional().filter(ctx.getK9().getCommands()::isAdmin).isEmpty()) {
+            if (ctx.getK9().getCommands().findCommand((Snowflake) null, trick).isPresent() && ctx.getAuthor().filter(ctx.getK9().getCommands()::isAdmin).isEmpty()) {
                 return ctx.error("Cannot add a trick with the same name as a command.");
             }
             TrickData existing;
@@ -256,7 +256,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
                 existing = storage.get(ctx).get().get(trick);
                 TrickData data;
                 if (existing != null) {
-                    if (existing.owner() != ctx.getAuthor().get().getId().asLong() && Boolean.FALSE.equals(REMOVE_PERMS.matches(ctx).block())) {
+                    if (existing.owner() != ctx.getAuthor().get().getId().asLong() && !Boolean.TRUE.equals(REMOVE_PERMS.matches(ctx).block())) {
                         return ctx.error("A trick with this name already exists in this guild.");
                     }
                     if (!ctx.hasFlag(FLAG_UPDATE)) {
@@ -282,7 +282,7 @@ public class CommandTrick extends CommandPersisted<ConcurrentHashMap<String, Tri
             if (trick == null) {
                 return ctx.error("No trick with that name!");
             }
-            if (trick.owner() != ctx.getAuthor().get().getId().asLong() && Boolean.FALSE.equals(REMOVE_PERMS.matches(ctx).block())) {
+            if (trick.owner() != ctx.getAuthor().get().getId().asLong() && !Boolean.TRUE.equals(REMOVE_PERMS.matches(ctx).block())) {
                 return ctx.error("You do not have permission to remove this trick!");
             }
             tricks.remove(id);

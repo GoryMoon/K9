@@ -41,7 +41,9 @@ public class CommandDrama extends CommandBase {
         String version = null;
         if (dramaversion != null) {
             try {
-                version = IOUtils.readLines(dramaversion, StandardCharsets.UTF_8).getFirst();
+                var lines = IOUtils.readLines(dramaversion, StandardCharsets.UTF_8);
+                if (!lines.isEmpty())
+                    version = lines.getFirst();
             } catch (UncheckedIOException e) {
                 log.error("Error reading dramaversion file.", e);
             }
@@ -49,10 +51,13 @@ public class CommandDrama extends CommandBase {
         if (version == null) {
             Process proc;
             try {
-                proc = Runtime.getRuntime().exec(new String[]{"git", "submodule", "--quiet", "foreach", "git,", "rev-parse", "--short", "HEAD"});
+                proc = Runtime.getRuntime().exec(new String[]{"git", "submodule", "--quiet", "foreach", "git", "rev-parse", "--short", "HEAD"});
                 proc.waitFor();
-                version = IOUtils.readLines(proc.getInputStream(), StandardCharsets.UTF_8).getFirst();
-            } catch (IOException | InterruptedException e) {
+
+                var lines = IOUtils.readLines(proc.getInputStream(), StandardCharsets.UTF_8);
+                if (!lines.isEmpty())
+                    version = lines.getFirst();
+            } catch (IOException | UncheckedIOException | InterruptedException e) {
                 log.error("Error reading dramaversion file.", e);
             }
         }
@@ -64,12 +69,7 @@ public class CommandDrama extends CommandBase {
     @Override
     public Mono<?> process(CommandContext ctx) {
         if (draminator != null) {
-            sc.callMethod(draminator, "set_file_fetcher", new Object() {
-                @SuppressWarnings("unused")
-                public RubyIO open(String path) {
-                    return new RubyIO(sc.getProvider().getRuntime(), Objects.requireNonNull(K9.class.getResourceAsStream("/mcdrama/" + path)));
-                }
-            });
+            sc.callMethod(draminator, "set_file_fetcher", new FileFetcher(sc));
             BigInteger seed = (BigInteger) sc.callMethod(sc.get("Random"), "new_seed");
             String version = (String) sc.callMethod(draminator, "current_version");
             sc.callMethod(sc.get("Random"), "srand", seed);
@@ -77,7 +77,7 @@ public class CommandDrama extends CommandBase {
             
             return ctx.getMember()
                 .map(PartialMember::getDisplayName)
-                .switchIfEmpty(Mono.justOrEmpty(ctx.getAuthor().map(User::getUsername).toOptional()))
+                .switchIfEmpty(Mono.justOrEmpty(ctx.getAuthor().map(User::getUsername)))
                 .map(name -> 
                     EmbedCreateSpec.builder()
                         .title(name + " started some drama!")
@@ -93,5 +93,12 @@ public class CommandDrama extends CommandBase {
     @Override
     public String getDescription(CommandContext ctx) {
         return "Creates some drama.";
+    }
+
+    public record FileFetcher(ScriptingContainer sc) {
+        @SuppressWarnings("unused")
+        public RubyIO open(String path) {
+            return new RubyIO(sc.getProvider().getRuntime(), Objects.requireNonNull(K9.class.getResourceAsStream("/mcdrama/" + path)));
+        }
     }
 }

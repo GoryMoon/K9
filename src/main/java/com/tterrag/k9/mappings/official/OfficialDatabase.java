@@ -110,35 +110,21 @@ public class OfficialDatabase extends AbstractMappingDatabase<OfficialMapping> {
     // Copied from SrgUtils in InternalUtils#toDesc
     private static String toDesc(String type) {
         if (type.endsWith("[]")) return "[" + toDesc(type.substring(0, type.length() - 2));
-        switch (type) {
-            case "int" -> {
-                return "I";
-            }
-            case "void" -> {
-                return "V";
-            }
-            case "boolean" -> {
-                return "Z";
-            }
-            case "byte" -> {
-                return "B";
-            }
-            case "char" -> {
-                return "C";
-            }
-            case "short" -> {
-                return "S";
-            }
-            case "double" -> {
-                return "D";
-            }
-            case "float" -> {
-                return "F";
-            }
-            case "long" -> {
-                return "J";
-            }
-        }
+        var t = switch (type) {
+            case "int" -> "I";
+            case "void" -> "V";
+            case "boolean" -> "Z";
+            case "byte" -> "B";
+            case "char" -> "C";
+            case "short" -> "S";
+            case "double" -> "D";
+            case "float" -> "F";
+            case "long" -> "J";
+            default -> null;
+        };
+        if (t != null)
+            return t;
+
         if (type.contains("/")) return "L" + type + ";";
         throw new RuntimeException("Invalid toDesc input: " + type);
     }

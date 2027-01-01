@@ -21,6 +21,7 @@ import org.apache.commons.lang3.ArrayUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.*;
@@ -157,7 +158,7 @@ public class McpDatabase extends OverrideRemovingDatabase<McpMapping> {
                                 List<String> lines;
                                 try {
                                     lines = IOUtils.readLines(zipfile.getInputStream(zipfile.getEntry(type.getCsvName() + ".csv")), StandardCharsets.UTF_8);
-                                } catch (IOException e) {
+                                } catch (UncheckedIOException | IOException e) {
                                     throw new RuntimeException(e);
                                 }
 

@@ -3,7 +3,6 @@ package se.gory_moon.lj.commands;
 import com.google.gson.reflect.TypeToken;
 import com.tterrag.k9.commands.api.*;
 import com.tterrag.k9.util.Requirements;
-import com.tterrag.k9.util.annotation.NonNull;
 import discord4j.rest.util.Permission;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import lombok.*;
@@ -43,13 +42,11 @@ public class CommandLJSetup extends CommandPersisted<CommandLJSetup.JLData> {
     }
 
     @Override
-    @NonNull
     protected TypeToken<JLData> getDataType() {
         return TypeToken.get(JLData.class);
     }
 
     @Override
-    @NonNull
     public Mono<?> process(CommandContext ctx) {
         if (ctx.getGuildId().isEmpty()) {
             return ctx.error("Cannot log `join`/`leave`/`rename` in DMs!");
@@ -66,8 +63,7 @@ public class CommandLJSetup extends CommandPersisted<CommandLJSetup.JLData> {
     }
 
     @Override
-    @NonNull
-    public String getDescription(@NonNull CommandContext ctx) {
+    public String getDescription(CommandContext ctx) {
         return "Setup the `join`/`leave`/`rename` channel for this guild.\nLeave with no flags to set channel id to use this in. Only one channel per guild can have this.";
     }
 
@@ -88,8 +84,7 @@ public class CommandLJSetup extends CommandPersisted<CommandLJSetup.JLData> {
     }
 
     @Override
-    @NonNull
-    public Mono<?> onReady(@NonNull ReadyContext ctx) {
+    public Mono<?> onReady(ReadyContext ctx) {
         LeaveJoinListener.channelId = value -> storage.get(value).getChannelId();
         LeaveJoinListener.logJoin = value -> storage.get(value).isLogJoin();
         LeaveJoinListener.logLeave = value -> storage.get(value).isLogLeave();
@@ -98,7 +93,6 @@ public class CommandLJSetup extends CommandPersisted<CommandLJSetup.JLData> {
     }
 
     @Override
-    @NonNull
     public Requirements requirements() {
         return Requirements.builder().with(Permission.MANAGE_GUILD, Requirements.RequiredType.ALL_OF).build();
     }

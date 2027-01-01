@@ -93,7 +93,7 @@ public interface McpMapping extends IntermediateMapping, CommentedMapping {
         @Getter(onMethod_ = {@Override})
         boolean isStatic;
 
-        @Getter(onMethod = @__({ @Override, @Nullable }))
+        @Getter(onMethod_ = {@Override, @Nullable})
         String comment;
 
         @Getter(onMethod_ = {@Override})

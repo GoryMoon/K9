@@ -5,12 +5,12 @@ import com.tterrag.k9.mappings.MappingType;
 import com.tterrag.k9.mappings.NameType;
 import com.tterrag.k9.mappings.Parser;
 import com.tterrag.k9.mappings.SignatureHelper;
-import com.tterrag.k9.util.annotation.NonNull;
 import com.tterrag.k9.util.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.io.IOUtils;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -27,7 +27,6 @@ public class TsrgParser implements Parser<ZipFile, SrgMapping> {
     private final SrgDatabase db;
 
     @Override
-    @NonNull
     public List<SrgMapping> parse(ZipFile zip) throws IOException {
         Set<String> staticMethods;
         List<String> lines;
@@ -40,6 +39,8 @@ public class TsrgParser implements Parser<ZipFile, SrgMapping> {
                 staticMethods = Collections.emptySet();
             }
             lines = IOUtils.readLines(zip.getInputStream(zip.getEntry("config/joined.tsrg")), StandardCharsets.UTF_8);
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
         }
         List<SrgMapping> ret = new ArrayList<>();
         SrgMapping currentClass = null;
@@ -70,7 +71,7 @@ public class TsrgParser implements Parser<ZipFile, SrgMapping> {
                         private @Nullable String srgDesc;
     
                         @Override
-                        public @NonNull String getIntermediateDesc() {
+                        public String getIntermediateDesc() {
                             if (srgDesc == null) {
                                 srgDesc = sigHelper.mapSignature(NameType.INTERMEDIATE, getOriginalDesc(), this, db);
                             }

@@ -22,12 +22,12 @@ import discord4j.core.object.entity.User;
 import discord4j.rest.http.client.ClientException;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.*;
@@ -56,9 +56,7 @@ public class CommandRegistrar {
     private boolean finishedDefaultSlurp;
     private boolean locked;
     private final AtomicBoolean shutdown = new AtomicBoolean(false);
-    
-    private Disposable autoSaveSubscriber;
-    
+
     public CommandRegistrar(K9 k9) {
         this.k9 = k9;
     }
@@ -73,7 +71,7 @@ public class CommandRegistrar {
         
         CommandContext ctx = new CommandContext(k9, evt);
         
-        if (Boolean.FALSE.equals(command.requirements().matches(ctx).block())) {
+        if (!Boolean.TRUE.equals(command.requirements().matches(ctx).block())) {
             return evt.getMessage().getChannel()
                     .flatMap(c -> c.createMessage("You do not have permission to use this command!"))
                     .delayElement(Duration.ofSeconds(5))
@@ -229,15 +227,24 @@ public class CommandRegistrar {
         registerCommand(ctrl);
         locked = true;
         gson = NullHelper.notnullL(builder.create(), "GsonBuilder#create");
-        autoSaveSubscriber = Flux.interval(Duration.ofSeconds(30), Duration.ofMinutes(5))
-                .doOnNext($ -> saveAll())
-                .publishOn(Schedulers.newSingle("Command Auto-save"))
-                .subscribe();
+
+        var autoSave = Flux.interval(Duration.ofSeconds(30), Duration.ofMinutes(5))
+                .publishOn(Schedulers.boundedElastic())
+                .doOnNext($ -> {
+                    try {
+                        saveAll();
+                    } catch (Exception e) {
+                        log.error("Error during auto-save:", e);
+                    }
+                })
+                .then();
         
         final ReadyContext ctx = new ReadyContext(k9, gateway, DATA_FOLDER, gson); 
-        return Flux.fromIterable(commands.values())
+        var ready = Flux.fromIterable(commands.values())
                 .flatMap(c -> c.onReady(ctx))
                 .then();
+
+        return Mono.when(ready, autoSave);
     }
     
     private void saveAll() {
@@ -252,9 +259,6 @@ public class CommandRegistrar {
         saveAll();
         for (ICommand c : commands.values()) {
             c.onShutdown();
-        }
-        if (autoSaveSubscriber != null) {
-            autoSaveSubscriber.dispose();
         }
     }
     

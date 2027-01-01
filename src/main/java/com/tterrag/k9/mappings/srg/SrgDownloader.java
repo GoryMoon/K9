@@ -4,7 +4,6 @@ import com.google.common.io.Files;
 import com.google.gson.GsonBuilder;
 import com.tterrag.k9.mappings.DeserializeIntArrayList;
 import com.tterrag.k9.mappings.MappingDownloader;
-import com.tterrag.k9.util.annotation.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
@@ -30,25 +29,22 @@ public class SrgDownloader extends MappingDownloader<SrgMapping, SrgDatabase> {
     }
 
     @Override
-    @NonNull
     protected Set<String> getMinecraftVersionsInternal() {
         return Collections.emptySet();
     }
 
     @Override
-    @NonNull
     protected String getLatestMinecraftVersionInternal(boolean stable) {
         return "Unknown";
     }
 
     @Override
-    protected void collectParsers(@NonNull GsonBuilder builder) {
+    protected void collectParsers(GsonBuilder builder) {
         super.collectParsers(builder);
         DeserializeIntArrayList.register(builder);
     }
 
     @Override
-    @NonNull
     protected Mono<Void> updateVersions() {
         return Mono.empty();
     }
@@ -108,8 +104,7 @@ public class SrgDownloader extends MappingDownloader<SrgMapping, SrgDatabase> {
     }
 
     @Override
-    @NonNull
-    protected Mono<Void> checkUpdates(@NonNull String version) {
+    protected Mono<Void> checkUpdates(String version) {
         return updateSrgs(version);
     }
 }

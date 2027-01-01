@@ -8,7 +8,6 @@ import com.tterrag.k9.mappings.mcp.IntermediateMapping;
 import com.tterrag.k9.util.annotation.Nullable;
 import lombok.*;
 import lombok.experimental.NonFinal;
-import org.jspecify.annotations.NonNull;
 
 @Value
 @NonFinal
@@ -67,8 +66,7 @@ public class SrgMapping implements IntermediateMapping {
     }
     
     @Override
-    @NonNull
-    public String formatMessage(@NonNull String mcver) {
+    public String formatMessage(String mcver) {
         return "";
     }
 }

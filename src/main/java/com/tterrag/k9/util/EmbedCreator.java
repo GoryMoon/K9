@@ -1,6 +1,6 @@
 package com.tterrag.k9.util;
 
-import discord4j.core.spec.legacy.LegacyEmbedCreateSpec;
+import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.rest.util.Color;
 import lombok.Builder;
 import lombok.Getter;
@@ -8,11 +8,11 @@ import lombok.Getter;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 @Builder(builderClassName = "EmbedBuilder")
 @Getter
-public class EmbedCreator implements Consumer<LegacyEmbedCreateSpec> {
+public class EmbedCreator implements Supplier<EmbedCreateSpec.Builder> {
     
     public static class EmbedBuilder {
         
@@ -57,36 +57,39 @@ public class EmbedCreator implements Consumer<LegacyEmbedCreateSpec> {
     private final List<EmbedField> fields;
 
     @Override
-    public void accept(LegacyEmbedCreateSpec t) {
+    public EmbedCreateSpec.Builder get() {
+        EmbedCreateSpec.Builder builder = EmbedCreateSpec.builder();
         if (title != null) {
-            t.setTitle(title);
+            builder.title(title);
         }
         if (description != null) {
-            t.setDescription(description);
+            builder.description(description);
         }
         if (image != null) {
-            t.setImage(image);
+            builder.image(image);
         }
         if (url != null) {
-            t.setUrl(url);
+            builder.url(url);
         }
         if (thumbnail != null) {
-            t.setThumbnail(thumbnail);
+            builder.thumbnail(thumbnail);
         }
         if (authorName != null) {
-            t.setAuthor(authorName, authorUrl, authorIcon);
+            builder.author(authorName, authorUrl, authorIcon);
         }
         if (footerText != null) {
-            t.setFooter(footerText, footerIcon);
+            builder.footer(footerText, footerIcon);
         }
         if (color != null) {
-            t.setColor(Color.of(color));
+            builder.color(Color.of(color));
         }
         if (timestamp != null) {
-            t.setTimestamp(timestamp);
+            builder.timestamp(timestamp);
         }
         if (fields != null) {
-            fields.forEach(f -> t.addField(f.title, f.description, f.inline));
+            fields.forEach(f -> builder.addField(f.title, f.description, f.inline));
         }
+
+        return builder;
     }
 }

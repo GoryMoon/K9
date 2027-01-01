@@ -6,7 +6,6 @@ import com.tterrag.k9.mappings.NoSuchVersionException;
 import com.tterrag.k9.mappings.Parser;
 import com.tterrag.k9.mappings.mcp.OverrideRemovingDatabase;
 import com.tterrag.k9.util.NullHelper;
-import com.tterrag.k9.util.annotation.NonNull;
 
 import java.io.File;
 import java.io.IOException;
@@ -53,7 +52,6 @@ public class SrgDatabase extends OverrideRemovingDatabase<SrgMapping> {
         return SrgDownloader.INSTANCE.getDataFolder().resolve(Paths.get(mcver, "srgs", filename)).toFile();
     }
 
-    @NonNull
     @Override
     public Collection<SrgMapping> lookup(NameType by, MappingType type, String name) {
         if (by == NameType.NAME) {

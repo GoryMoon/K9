@@ -20,7 +20,6 @@ import discord4j.core.DiscordClient;
 import discord4j.core.DiscordClientBuilder;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.EventDispatcher;
-import discord4j.core.event.ReplayingEventDispatcher;
 import discord4j.core.event.domain.Event;
 import discord4j.core.event.domain.lifecycle.ReadyEvent;
 import discord4j.core.event.domain.message.MessageCreateEvent;
@@ -35,6 +34,7 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Hooks;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Sinks;
 import reactor.core.scheduler.Schedulers;
 import se.gory_moon.lj.LeaveJoinListener;
 
@@ -49,7 +49,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Scanner;
-import java.util.function.Function;
 
 @Slf4j
 public class K9 {
@@ -124,17 +123,21 @@ public class K9 {
     }
     
     public Mono<Void> start() {
+        Sinks.Many<ReadyEvent> readySink = Sinks.many().replay().latest();
+
         GatewayBootstrap<GatewayOptions> gateway = client.gateway()
-        .setEventDispatcher(ReplayingEventDispatcher.builder()
-                .replayEventFilter(e -> e instanceof ReadyEvent)
+        .setEventDispatcher(EventDispatcher.builder()
+                .eventSink(spec -> spec.multicast().onBackpressureBuffer())
                 .eventScheduler(Schedulers.boundedElastic())
                 .build())
+        .withEventDispatcher(events -> events.on(ReadyEvent.class)
+                .doOnNext(readySink::tryEmitNext))
         .setEnabledIntents(IntentSet.of(
                 Intent.GUILDS, Intent.GUILD_MEMBERS, Intent.GUILD_PRESENCES,
                 Intent.GUILD_MESSAGES, Intent.GUILD_MESSAGE_REACTIONS, Intent.MESSAGE_CONTENT,
                 Intent.DIRECT_MESSAGES, Intent.DIRECT_MESSAGE_REACTIONS));
 
-        Function<EventDispatcher, Mono<Void>> onInitialReady = events -> events.on(ReadyEvent.class)
+        var onInitialReady = readySink.asFlux()
                 .next()
                 .doOnNext($ -> initialConnectionTime = System.currentTimeMillis())
                 .flatMap(e -> commands.complete(e.getClient()));
@@ -142,13 +145,13 @@ public class K9 {
         final CommandListener commandListener = new CommandListener(commands);
 
         services
-            .eventService("Setup", ReadyEvent.class, events -> events
+            .service("Setup", () -> readySink.asFlux()
                 .doOnNext(e -> {
                     log.info("Bot connected, starting up...");
                     log.info("Connected to {} guilds.", e.getGuilds().size());
                 })
                 .map(Event::getClient)
-                .flatMap(c -> Mono.zip( // These actions could be slow, so run them in parallel
+                .flatMap(c -> Mono.when( // These actions could be slow, so run them in parallel
                     c.getGuilds() // Print all connected guilds
                         .collectList()
                         .doOnNext(guilds -> guilds.forEach(g -> log.info("\t{}", g.getName()))),
@@ -192,16 +195,12 @@ public class K9 {
         }
 
         return Mono.fromRunnable(commands::slurpCommands)
-                .then(gateway.login())
-                .flatMap(c ->
-                    Mono.when(onInitialReady.apply(c.getEventDispatcher()), services.start(c), teardown(c))
+                .then(gateway.withGateway(c ->
+                    Mono.when(onInitialReady, services.start(c), teardown(c))
                         .doOnError(t -> log.error("Unexpected error received in main bot subscriber:", t))
                         .doOnTerminate(() -> log.error("Unexpected completion of main bot subscriber!"))
                         .onErrorResume($ -> Mono.empty())
-                        .thenReturn(c))
-                .flatMap(c -> Mono.fromRunnable(commands::onShutdown)
-                        .then(c.logout())
-                        .then(c.onDisconnect()));
+                        .doFinally($ -> commands.onShutdown())));
     }
 
     private boolean isUser(MessageCreateEvent evt) {
@@ -243,12 +242,13 @@ public class K9 {
             if (head.exists()) {
                 try {
                     String line = com.google.common.io.Files.asCharSource(head, StandardCharsets.UTF_8).readFirstLine();
-                    assert line != null;
-                    String refpath = line.replace("ref: ", "");
-                    File ref = head.toPath().getParent().resolve(refpath).toFile();
-                    String hash = com.google.common.io.Files.asCharSource(ref, StandardCharsets.UTF_8).readFirstLine();
-                    if (hash != null) {
-                        ver = "DEV " + hash.substring(0, 8);
+                    if (line != null) {
+                        String refpath = line.replace("ref: ", "");
+                        File ref = head.toPath().getParent().resolve(refpath).toFile();
+                        String hash = com.google.common.io.Files.asCharSource(ref, StandardCharsets.UTF_8).readFirstLine();
+                        if (hash != null) {
+                            ver = "DEV " + hash.substring(0, 8);
+                        }
                     }
                 } catch (IOException e) {
                     log.error("Could not load version from git data: ", e);

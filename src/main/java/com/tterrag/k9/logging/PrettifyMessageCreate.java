@@ -55,20 +55,24 @@ public class PrettifyMessageCreate extends TurboFilter {
                         } else {
                             channelName = Mono.just(channel);
                         }
-                        Id guildId = msg.guildId().get();
                         Mono<String> guildName;
-                        String name = guildNames.get(guildId);
-                        if (name == null) {
-                            if (client != null) {
-                                guildName = client.getGuildById(Snowflake.of(guildId)).getData()
-                                        .map(GuildFields::name)
-                                        .doOnNext(n -> guildNames.put(guildId, n));
+                        if (msg.guildId().isPresent()) {
+                            var guildId = msg.guildId().get();
+                            String name = guildNames.get(guildId);
+                            if (name == null) {
+                                if (client != null) {
+                                    guildName = client.getGuildById(Snowflake.of(guildId)).getData()
+                                            .map(GuildFields::name)
+                                            .doOnNext(n -> guildNames.put(guildId, n));
+                                } else {
+                                    guildName = Mono.just(guildId.asString());
+                                }
                             } else {
-                                guildName = Mono.just(guildId.asString());
+                                guildName = Mono.just(name);
                             }
-                        } else {
-                            guildName = Mono.just(name);
-                        }
+                        } else
+                            guildName = Mono.just("");
+
                         channelName.zipWith(guildName, (c, g) ->
                                         (g.isEmpty() ? "" : "[" + g + "] ") + c + " <" + msg.author().username() + "> " + msg.content())
                                 .doOnNext(log::info)

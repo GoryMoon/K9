@@ -14,7 +14,7 @@ public class YarnDatabase extends FastIntLookupDatabase<TinyMapping> {
     }
 
     @Override
-    protected Collection<TinyMapping> parseMappings() throws NoSuchVersionException, IOException {        
+    protected Collection<TinyMapping> parseMappings() throws NoSuchVersionException, IOException {
         File folder = YarnDownloader.INSTANCE.getDataFolder().resolve(getMinecraftVersion()).toFile();
         if (!folder.exists()) {
             throw new NoSuchVersionException("yarn", getMinecraftVersion());
