@@ -55,21 +55,20 @@ jar {
 }
 
 shadowJar {
-	configurations = [project.configurations.runtimeClasspath]
-	mergeServiceFiles()
-	dependencies {
-		exclude "*.html"
-		exclude dependency('org.projectlombok:lombok')
-	}
+    mergeServiceFiles()
+    filesMatching('META-INF/services/**') {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
+    exclude '**/*.html'
 }
 
 repositories {
     mavenCentral()
-    maven { url "https://repo.clojars.org/" }
+    maven { url = "https://repo.clojars.org/" }
 	maven {
-		url "https://oss.sonatype.org/content/repositories/snapshots/"
+		url = "https://oss.sonatype.org/content/repositories/snapshots/"
 	}
-	maven { url "https://jitpack.io" }
+	maven { url = "https://jitpack.io" }
 }
 
 dependencies {
