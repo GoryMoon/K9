@@ -1,5 +1,13 @@
 package com.tterrag.k9.mappings.srg;
 
+import com.tterrag.k9.mappings.MappingType;
+import com.tterrag.k9.mappings.NameType;
+import com.tterrag.k9.mappings.NoSuchVersionException;
+import com.tterrag.k9.mappings.Parser;
+import com.tterrag.k9.mappings.mcp.OverrideRemovingDatabase;
+import com.tterrag.k9.util.NullHelper;
+import com.tterrag.k9.util.annotation.NonNull;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Paths;
@@ -10,14 +18,6 @@ import java.util.Map.Entry;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.zip.ZipFile;
-
-import com.tterrag.k9.mappings.MappingType;
-import com.tterrag.k9.mappings.NameType;
-import com.tterrag.k9.mappings.NoSuchVersionException;
-import com.tterrag.k9.mappings.Parser;
-import com.tterrag.k9.mappings.mcp.OverrideRemovingDatabase;
-import com.tterrag.k9.util.NullHelper;
-import com.tterrag.k9.util.annotation.NonNull;
 
 public class SrgDatabase extends OverrideRemovingDatabase<SrgMapping> {
 

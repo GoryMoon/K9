@@ -29,7 +29,7 @@ if (System.getenv('BUILD_NUMBER') != null) {
     version += ".${repo.log().find().abbreviatedId}-custom"
 }
 
-tasks.withType(JavaCompile) {
+tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
@@ -55,7 +55,7 @@ jar {
 }
 
 shadowJar {
-	configurations = [project.configurations.runtimeClasspath] 
+	configurations = [project.configurations.runtimeClasspath]
 	mergeServiceFiles()
 	dependencies {
 		exclude "*.html"

@@ -7,7 +7,6 @@ import com.tterrag.k9.mappings.MappingType;
 import com.tterrag.k9.mappings.mcp.McpDownloader;
 import com.tterrag.k9.mappings.mcp.McpMapping;
 import com.tterrag.k9.util.annotation.NonNull;
-
 import reactor.core.publisher.Mono;
 
 @Command

@@ -1,5 +1,14 @@
 package com.tterrag.k9.util;
 
+import discord4j.core.GatewayDiscordClient;
+import discord4j.core.event.domain.Event;
+import it.unimi.dsi.fastutil.objects.Object2BooleanArrayMap;
+import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
+import lombok.extern.slf4j.Slf4j;
+import org.reactivestreams.Publisher;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -7,52 +16,33 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-import org.reactivestreams.Publisher;
-
-import discord4j.core.GatewayDiscordClient;
-import discord4j.core.event.domain.Event;
-import it.unimi.dsi.fastutil.objects.Object2BooleanArrayMap;
-import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
-import lombok.Getter;
-import lombok.Value;
-import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
-
 @Slf4j
 public class ServiceManager {
 
     private interface ServiceInitializer<R, P extends Publisher<R>> {
 
-        String getName();
+        String name();
 
         P start(GatewayDiscordClient client);
     }
 
-    @Value
-    private static class BasicInitializer<R, P extends Publisher<R>> implements ServiceInitializer<R, P> {
-
-        @Getter(onMethod = @__({ @Override }))
-        String name;
-        Supplier<P> factory;
+    private record BasicInitializer<R, P extends Publisher<R>>(
+            String name,
+            Supplier<P> factory) implements ServiceInitializer<R, P> {
 
         @Override
         public P start(GatewayDiscordClient client) {
-            return getFactory().get();
+            return factory().get();
         }
     }
 
-    @Value
-    private static class EventInitializer<T extends Event, R, P extends Publisher<R>> implements ServiceInitializer<R, P> {
-        
-        @Getter(onMethod = @__({@Override}))
-        String name;
-        Class<T> eventClass;
-        Function<Flux<T>, P> factory;
+    private record EventInitializer<T extends Event, R, P extends Publisher<R>>(
+            String name, Class<T> eventClass,
+            Function<Flux<T>, P> factory) implements ServiceInitializer<R, P> {
 
         @Override
         public P start(GatewayDiscordClient client) {
-            return getFactory().apply(client.on(getEventClass()));
+            return factory().apply(client.on(eventClass()));
         }
     }
 
@@ -80,8 +70,8 @@ public class ServiceManager {
 
     private <T extends Event, R, P extends Publisher<R>> Publisher<R> startService(ServiceInitializer<R, P> initializer, GatewayDiscordClient client) {
         return Flux.from(initializer.start(client)).onErrorResume(t -> {
-            log.error("Service failed! Service name: " + initializer.getName(), t);
-            failedServices.add(initializer.getName());
+            log.error("Service failed! Service name: {}", initializer.name(), t);
+            failedServices.add(initializer.name());
             return Mono.empty();
         });
     }
@@ -89,7 +79,7 @@ public class ServiceManager {
     public Object2BooleanMap<String> status() {
         Object2BooleanMap<String> ret = new Object2BooleanArrayMap<>(initializers.size());
         for (ServiceInitializer<?, ?> initializer : initializers) {
-            ret.put(initializer.getName(), !failedServices.contains(initializer.getName()));
+            ret.put(initializer.name(), !failedServices.contains(initializer.name()));
         }
         return ret;
     }

@@ -1,7 +1,5 @@
 package com.tterrag.k9.commands;
 
-import java.util.Set;
-
 import com.google.common.collect.Sets;
 import com.google.gson.reflect.TypeToken;
 import com.tterrag.k9.commands.CommandControl.ControlData;
@@ -11,11 +9,12 @@ import com.tterrag.k9.commands.api.CommandPersisted;
 import com.tterrag.k9.commands.api.Flag;
 import com.tterrag.k9.util.Requirements;
 import com.tterrag.k9.util.Requirements.RequiredType;
-
 import discord4j.rest.util.Permission;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import reactor.core.publisher.Mono;
+
+import java.util.Set;
 
 // This is created manually by CommandRegistrar, so no @Command
 public class CommandControl extends CommandPersisted<ControlData> {
@@ -34,12 +33,16 @@ public class CommandControl extends CommandPersisted<ControlData> {
     private static final Flag FLAG_WHITELIST = new SimpleFlag('w', "whitelist", "Whitelist something (a command, etc.)", false);
     
     private static final Argument<String> ARG_TYPE = new WordArgument("type", "The type of objects being configured, either `commands` or `tricks`.", true);
-    private static final Argument<String> ARG_OBJECT = new SentenceArgument("object", "The object to configure.\n\n"
-            + "For commands, this is a command name.\n\n"
-            + "For tricks, it is one of the following options:\n"
-            + "  - showWarning <true/false>\n"
-            + "  - warningText <text>\n"
-            + "  - officialText <text>\n", true);
+    private static final Argument<String> ARG_OBJECT = new SentenceArgument("object", """
+            The object to configure.
+            
+            For commands, this is a command name.
+            
+            For tricks, it is one of the following options:
+              - showWarning <true/false>
+              - warningText <text>
+              - officialText <text>
+            """, true);
 
     public CommandControl() {
         super("ctrl", false, ControlData::new);
@@ -52,7 +55,7 @@ public class CommandControl extends CommandPersisted<ControlData> {
 
     @Override
     public Mono<?> process(CommandContext ctx) {
-        if (!ctx.getGuildId().isPresent()) {
+        if (ctx.getGuildId().isEmpty()) {
             return ctx.error("Control is not available in DMs.");
         }
         String type = ctx.getArg(ARG_TYPE);
@@ -79,7 +82,7 @@ public class CommandControl extends CommandPersisted<ControlData> {
                     .doOnNext(data -> {
                         switch (field) {
                             case "showWarning":
-                                data.showTrickWarning(Boolean.valueOf(value));
+                                data.showTrickWarning(Boolean.parseBoolean(value));
                                 break;
                             case "warningText":
                                 data.setTrickWarningText(value);

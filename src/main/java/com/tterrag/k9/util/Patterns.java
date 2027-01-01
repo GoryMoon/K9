@@ -1,14 +1,14 @@
 package com.tterrag.k9.util;
 
-import java.util.regex.Pattern;
-
 import com.tterrag.k9.util.annotation.NonNullFields;
+
+import java.util.regex.Pattern;
 
 @NonNullFields
 @SuppressWarnings("null")
 public class Patterns {
     
-    public static final String QUOTES = "[\"\u201C\u201D]"; // Support unicode opening/closing quotes
+    public static final String QUOTES = "[\"“”]"; // Support unicode opening/closing quotes
     
     public static final Pattern FLAGS = Pattern.compile("^(--?)(\\w+)(?:[=\\s](?:" + QUOTES + "(.*?)" + QUOTES + "|(\\S+)))?");
 

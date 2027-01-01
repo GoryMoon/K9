@@ -14,7 +14,6 @@ import discord4j.core.object.entity.User;
 import discord4j.core.object.entity.channel.MessageChannel;
 import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.core.spec.MessageCreateSpec;
-import discord4j.core.spec.legacy.LegacyEmbedCreateSpec;
 import discord4j.discordjson.possible.Possible;
 import discord4j.rest.util.AllowedMentions;
 import lombok.AccessLevel;
@@ -28,7 +27,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 @Getter
@@ -114,7 +112,8 @@ public class CommandContext {
     public int argCount() {
         return getArgs().size();
     }
-    
+
+    @Nullable
     public <T> T getArg(Argument<T> arg) {
         return arg.parse(getArgs().get(arg));
     }

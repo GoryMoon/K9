@@ -1,9 +1,9 @@
 package com.tterrag.k9.mappings;
 
+import com.tterrag.k9.util.annotation.Nullable;
+
 import java.util.Objects;
 import java.util.Optional;
-
-import com.tterrag.k9.util.annotation.Nullable;
 
 public interface Mapping {
 

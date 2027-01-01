@@ -1,24 +1,17 @@
 package com.tterrag.k9.util;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.io.Writer;
-import java.lang.reflect.Type;
-import java.nio.charset.StandardCharsets;
-
-import org.apache.commons.io.FileUtils;
-import org.apache.commons.io.output.FileWriterWithEncoding;
-
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.tterrag.k9.util.annotation.Nullable;
-
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.output.FileWriterWithEncoding;
+
+import java.io.*;
+import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -52,12 +45,12 @@ public class SaveHelper<T> {
 		    return new Reader() {
                 
                 @Override
-                public int read(char[] cbuf, int off, int len) throws IOException {
+                public int read(char[] cbuf, int off, int len) {
                     return -1;
                 }
                 
                 @Override
-                public void close() throws IOException {}
+                public void close() {}
             };
 		}
 	}
@@ -66,7 +59,7 @@ public class SaveHelper<T> {
 	public Writer getWriter(String file) {
 		File f = getFile(file);
 		checkExists(f, true);
-		return new FileWriterWithEncoding(f, StandardCharsets.UTF_8);
+		return FileWriterWithEncoding.builder().setCharset(StandardCharsets.UTF_8).setFile(f).get();
 	}
 	
 	public T fromJson(String file, Class<T> type) {
@@ -132,7 +125,6 @@ public class SaveHelper<T> {
         } catch (Exception e) {
             log.error("Failed to delete temp file {}", realTmpFile);
             log.error("Error trace: ", e);
-            return;
         }
     }
 }

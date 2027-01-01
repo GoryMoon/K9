@@ -1,17 +1,16 @@
 package com.tterrag.k9.mappings.official;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.ListMultimap;
-import com.tterrag.k9.mappings.MappingDownloader;
 import com.tterrag.k9.mappings.MappingType;
 import com.tterrag.k9.mappings.NameType;
 import com.tterrag.k9.mappings.NoSuchVersionException;
 import com.tterrag.k9.mappings.srg.SrgDatabase;
 import com.tterrag.k9.mappings.srg.SrgMapping;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class FastSrgDatabase extends SrgDatabase {
 

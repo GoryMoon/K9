@@ -1,12 +1,7 @@
 package com.tterrag.k9.mappings.official;
 
 import com.google.gson.Gson;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import reactor.core.publisher.Mono;
 import reactor.netty.http.client.HttpClient;
 

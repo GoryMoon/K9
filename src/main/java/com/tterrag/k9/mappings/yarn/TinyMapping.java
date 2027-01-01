@@ -1,26 +1,16 @@
 package com.tterrag.k9.mappings.yarn;
 
-import java.util.EnumMap;
-import java.util.Map;
-
-import com.tterrag.k9.mappings.CommentedMapping;
-import com.tterrag.k9.mappings.MappingDatabase;
-import com.tterrag.k9.mappings.MappingType;
-import com.tterrag.k9.mappings.NameType;
-import com.tterrag.k9.mappings.ParamMapping;
-import com.tterrag.k9.mappings.SignatureHelper;
+import clojure.asm.Type;
+import com.tterrag.k9.mappings.*;
 import com.tterrag.k9.mappings.mcp.IntermediateMapping;
 import com.tterrag.k9.mappings.mcp.McpDatabase.McpParamMapping;
 import com.tterrag.k9.util.annotation.NonNull;
 import com.tterrag.k9.util.annotation.Nullable;
-
-import clojure.asm.Type;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.ToString;
-import lombok.Value;
+import lombok.*;
 import lombok.experimental.NonFinal;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 @Value
 @RequiredArgsConstructor
@@ -34,7 +24,7 @@ public class TinyMapping implements CommentedMapping, IntermediateMapping {
     @Value
     public static class Param extends TinyMapping implements ParamMapping {
         
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         int index;
         
         @NonFinal
@@ -79,21 +69,21 @@ public class TinyMapping implements CommentedMapping, IntermediateMapping {
     @ToString.Exclude
     protected transient MappingDatabase<@NonNull TinyMapping> db;
     
-    @Getter(onMethod = @__(@Override))
+    @Getter(onMethod_ = {@Override})
     MappingType type;
 
     @Nullable
     String owner, desc;
     
-    @Getter(onMethod = @__(@Override))
+    @Getter(onMethod_ = {@Override})
     @Nullable
     String original, intermediate, name;
     
-    @Getter(onMethod = @__(@Override))
+    @Getter(onMethod_ = {@Override})
     @Nullable
     String comment;
     
-    @Getter(onMethod = @__(@Override))
+    @Getter(onMethod_ = {@Override})
     boolean isStatic;
     
     @ToString.Exclude

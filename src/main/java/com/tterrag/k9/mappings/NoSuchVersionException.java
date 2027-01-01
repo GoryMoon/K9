@@ -1,7 +1,10 @@
 package com.tterrag.k9.mappings;
 
 
+import java.io.Serial;
+
 public class NoSuchVersionException extends RuntimeException {
+    @Serial
     private static final long serialVersionUID = 6490544564976171400L;
     private final String type;
 

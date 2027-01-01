@@ -88,7 +88,7 @@ public class SrgDownloader extends MappingDownloader<SrgMapping, SrgDatabase> {
             File zipFile = srgsFolder.resolve(filename).toFile();
 
             boolean srgsUpToDate = false;
-            String md5 = IOUtils.toString(new URL(srgsUrl + ".md5").openStream(), StandardCharsets.UTF_8);
+            String md5 = IOUtils.toString(new URI(srgsUrl + ".md5").toURL().openStream(), StandardCharsets.UTF_8);
             if (md5File.exists() && zipFile.exists()) {
                 String localMd5 = Files.asCharSource(md5File, StandardCharsets.UTF_8).readFirstLine();
                 if (md5.equals(localMd5)) {

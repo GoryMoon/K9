@@ -1,28 +1,26 @@
 package com.tterrag.k9.commands.api;
 
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import com.tterrag.k9.util.GuildStorage;
+import com.tterrag.k9.util.SaveHelper;
+import com.tterrag.k9.util.annotation.Nullable;
+import discord4j.common.util.Snowflake;
+import discord4j.core.object.entity.Guild;
+import reactor.core.publisher.Mono;
+
 import java.io.File;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
-import com.tterrag.k9.util.GuildStorage;
-import com.tterrag.k9.util.SaveHelper;
-
-import discord4j.common.util.Snowflake;
-import discord4j.core.object.entity.Guild;
-import reactor.core.publisher.Mono;
-import reactor.util.annotation.NonNull;
-import reactor.util.annotation.Nullable;
-
 
 public abstract class CommandPersisted<T> extends CommandBase {
 
     protected GuildStorage<T> storage;
-    protected Supplier<T> defaultCreator;
+    protected final Supplier<T> defaultCreator;
     
-    protected CommandPersisted(@NonNull String name, boolean admin, @Nullable Supplier<T> defaultCreator) {
+    protected CommandPersisted(String name, boolean admin, @Nullable Supplier<T> defaultCreator) {
         super(name, admin);
         this.defaultCreator = defaultCreator == null ? () -> null : defaultCreator;
     }

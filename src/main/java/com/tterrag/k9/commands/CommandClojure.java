@@ -1,21 +1,7 @@
 package com.tterrag.k9.commands;
 
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.StringWriter;
-import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.util.*;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeoutException;
-import java.util.function.Function;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-
-import discord4j.core.spec.EmbedCreateSpec;
-import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang3.math.NumberUtils;
-
+import clojure.java.api.Clojure;
+import clojure.lang.*;
 import com.google.common.base.Joiner;
 import com.google.common.base.Strings;
 import com.tterrag.k9.K9;
@@ -27,55 +13,43 @@ import com.tterrag.k9.commands.api.CommandContext;
 import com.tterrag.k9.commands.api.Flag;
 import com.tterrag.k9.listeners.CommandListener;
 import com.tterrag.k9.trick.Trick;
-import com.tterrag.k9.util.ActivityUtil;
-import com.tterrag.k9.util.BakedMessage;
-import com.tterrag.k9.util.Monos;
-import com.tterrag.k9.util.TypeBinding;
-import com.tterrag.k9.util.TypeBindingPersistentMap;
+import com.tterrag.k9.util.*;
 import com.tterrag.k9.util.annotation.NonNull;
-
-import clojure.java.api.Clojure;
-import clojure.lang.AFn;
-import clojure.lang.APersistentMap;
-import clojure.lang.ArityException;
-import clojure.lang.IFn;
-import clojure.lang.LineNumberingPushbackReader;
-import clojure.lang.PersistentArrayMap;
-import clojure.lang.PersistentVector;
-import clojure.lang.Var;
+import discord4j.common.util.Snowflake;
 import discord4j.core.DiscordClient;
 import discord4j.core.object.Embed;
-import discord4j.core.object.Embed.Author;
-import discord4j.core.object.Embed.Field;
-import discord4j.core.object.Embed.Footer;
-import discord4j.core.object.Embed.Image;
-import discord4j.core.object.Embed.Provider;
-import discord4j.core.object.Embed.Thumbnail;
-import discord4j.core.object.Embed.Video;
-import discord4j.core.object.entity.Attachment;
-import discord4j.core.object.entity.Guild;
-import discord4j.core.object.entity.GuildEmoji;
-import discord4j.core.object.entity.Member;
-import discord4j.core.object.entity.Message;
-import discord4j.core.object.entity.Role;
-import discord4j.core.object.entity.User;
+import discord4j.core.object.Embed.*;
+import discord4j.core.object.entity.*;
 import discord4j.core.object.entity.channel.GuildChannel;
 import discord4j.core.object.entity.channel.MessageChannel;
 import discord4j.core.object.entity.channel.TextChannel;
 import discord4j.core.object.presence.Activity;
 import discord4j.core.object.presence.Presence;
+import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.rest.http.client.ClientException;
 import discord4j.rest.util.Image.Format;
 import discord4j.rest.util.Permission;
-import discord4j.common.util.Snowflake;
 import lombok.SneakyThrows;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.util.function.Tuple2;
 import reactor.util.function.Tuples;
+
+import java.io.InputStreamReader;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Command
@@ -133,7 +107,6 @@ public class CommandClojure extends CommandBase {
                     .bind("id", m -> m.getId().asLong())
                     .bind("name", Member::getUsername)
                     .bind("nick", Member::getDisplayName)
-                    .bind("discriminator", Member::getDiscriminator)
                     .bind("bot", Member::isBot)
                     .bind("avatar", Member::getAvatarUrl)
                     .bindOptional("joined", Member::getJoinTime, Instant.class)
@@ -207,7 +180,7 @@ public class CommandClojure extends CommandBase {
             
             @Override
             public String toString() {
-                return "Function:\n\tRole ID -> Role\n\n" + binding.toString();
+                return "Function:\n\tRole ID -> Role\n\n" + binding;
             }
         }));
         
@@ -353,7 +326,7 @@ public class CommandClojure extends CommandBase {
             
             @Override
             public String toString() {
-                return "Function:\n\t() -> list of emote IDs\n\tID -> Emote\n\n" + emoteBinding.toString();
+                return "Function:\n\t() -> list of emote IDs\n\tID -> Emote\n\n" + emoteBinding;
             }
         }));
 
@@ -390,7 +363,7 @@ public class CommandClojure extends CommandBase {
                 
                 @Override
                 public String toString() {
-                    return "Function:\n\t() -> list of quote IDs\n\tID -> Quote\n\n" + binding.toString();
+                    return "Function:\n\t() -> list of quote IDs\n\tID -> Quote\n\n" + binding;
                 }
             }
         ));
@@ -402,9 +375,9 @@ public class CommandClojure extends CommandBase {
                         .map(data -> new AFn() {
                             
             final TypeBinding<TrickData> binding = new TypeBinding<TrickData>("Trick")
-                    .bind("type", td -> td.getType().toString())
-                    .bind("owner", TrickData::getOwner)
-                    .bind("content", TrickData::getInput)
+                    .bind("type", td -> td.type().toString())
+                    .bind("owner", TrickData::owner)
+                    .bind("content", TrickData::input)
                     .bind("func", td -> null, AFn.class);
             
             @Override
@@ -444,7 +417,7 @@ public class CommandClojure extends CommandBase {
             
             @Override
             public String toString() {
-                return "Function:\n\t() -> list of trick names\n\tTrick Name -> Trick\n\t(Trick Name, Global) -> Trick\n\n" + binding.toString();
+                return "Function:\n\t() -> list of trick names\n\tTrick Name -> Trick\n\t(Trick Name, Global) -> Trick\n\n" + binding;
             }
         }))));
         
@@ -485,7 +458,7 @@ public class CommandClojure extends CommandBase {
         initial.put(Clojure.var("clojure.core", "*in*"), new LineNumberingPushbackReader(new InputStreamReader(System.in)) {
             
             @Override
-            public int read() throws IOException {
+            public int read() {
                 throw new UnsupportedOperationException("No standard input available.");
             }
         });

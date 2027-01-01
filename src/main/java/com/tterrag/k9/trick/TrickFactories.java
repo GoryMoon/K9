@@ -20,6 +20,6 @@ public enum TrickFactories {
     }
     
     public TrickType[] getTypes() {
-        return factories.keySet().toArray(new TrickType[factories.size()]);
+        return factories.keySet().toArray(new TrickType[0]);
     }
 }

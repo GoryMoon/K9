@@ -1,18 +1,12 @@
 package com.tterrag.k9.mappings.mcp;
 
-import java.util.Arrays;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.TreeMap;
-
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
 import com.tterrag.k9.util.NullHelper;
 import com.tterrag.k9.util.annotation.NonNull;
-
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+
+import java.util.*;
 
 public class McpVersionJson {
     
@@ -20,9 +14,9 @@ public class McpVersionJson {
         
         private IntArrayList snapshot;
         private IntArrayList stable;
-        
+
         public boolean hasSnapshot(String version) {
-            return hasSnapshot(Integer.valueOf(version));
+            return hasSnapshot(Integer.parseInt(version));
         }
         
         public boolean hasSnapshot(int version) {
@@ -34,7 +28,7 @@ public class McpVersionJson {
         }
         
         public boolean hasStable(String version) {
-            return hasStable(Integer.valueOf(version));
+            return hasStable(Integer.parseInt(version));
         }
         
         public boolean hasStable(int version) {
@@ -42,7 +36,7 @@ public class McpVersionJson {
         }
         
         public int latestStable() {
-            return stable.size() > 0 ? stable.getInt(0) : -1;
+            return !stable.isEmpty() ? stable.getInt(0) : -1;
         }
     }
     
@@ -77,11 +71,11 @@ public class McpVersionJson {
         return Optional.ofNullable(versionToList.get(mcversion));
     }
     
-    public @NonNull Set<@NonNull String> getVersions() {
+    public Set<@NonNull String> getVersions() {
         return NullHelper.notnullJ(versionToList.descendingKeySet(), "TreeMap#descendingKeySet");
     }
     
-    public @NonNull String getLatestVersion(boolean stable) {
+    public String getLatestVersion(boolean stable) {
         return versionToList.descendingMap().entrySet().stream()
                 .filter(e -> !stable || e.getValue().latestStable() != -1)
                 .map(Map.Entry::getKey)

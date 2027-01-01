@@ -6,13 +6,9 @@ import com.tterrag.k9.mappings.NameType;
 import com.tterrag.k9.mappings.SignatureHelper;
 import com.tterrag.k9.mappings.mcp.IntermediateMapping;
 import com.tterrag.k9.util.annotation.Nullable;
-
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
-import lombok.Value;
+import lombok.*;
 import lombok.experimental.NonFinal;
+import org.jspecify.annotations.NonNull;
 
 @Value
 @NonFinal
@@ -23,13 +19,13 @@ public class SrgMapping implements IntermediateMapping {
     
     transient MappingDatabase<? extends SrgMapping> db;
     
-    @Getter(onMethod = @__(@Override))
+    @Getter(onMethod_ = {@Override})
     MappingType type;
     
-    @Getter(onMethod = @__(@Override))
+    @Getter(onMethod_ = {@Override})
     String original;
     
-    @Getter(onMethod = @__(@Override))
+    @Getter(onMethod_ = {@Override})
     String intermediate;
     
     @Nullable String originalDesc;
@@ -37,10 +33,10 @@ public class SrgMapping implements IntermediateMapping {
     @EqualsAndHashCode.Exclude
     @Nullable String intermediateDesc;
     
-    @Getter(onMethod = @__(@Override))
+    @Getter(onMethod_ = {@Override})
     String owner;
     
-    @Getter(onMethod = @__(@Override))
+    @Getter(onMethod_ = {@Override})
     @Setter // Temporary, used for tsrgv2 parsing
     @NonFinal
     boolean isStatic;
@@ -63,19 +59,16 @@ public class SrgMapping implements IntermediateMapping {
     
     @Override
     public @Nullable String getDesc(NameType name) {
-        switch(name) {
-            case INTERMEDIATE:
-                return getDesc();
-            case ORIGINAL:
-                return originalDesc;
-            case NAME:
-            default:
-                throw new IllegalArgumentException("Invalid name type");
-        }
+        return switch (name) {
+            case INTERMEDIATE -> getDesc();
+            case ORIGINAL -> originalDesc;
+            default -> throw new IllegalArgumentException("Invalid name type");
+        };
     }
     
     @Override
-    public String formatMessage(String mcver) {
+    @NonNull
+    public String formatMessage(@NonNull String mcver) {
         return "";
     }
 }

@@ -1,8 +1,5 @@
 package com.tterrag.k9.commands;
 
-import java.time.Duration;
-import java.time.Instant;
-
 import com.tterrag.k9.commands.api.Argument;
 import com.tterrag.k9.commands.api.Command;
 import com.tterrag.k9.commands.api.CommandBase;
@@ -11,15 +8,17 @@ import com.tterrag.k9.listeners.CommandListener;
 import com.tterrag.k9.util.Requirements;
 import com.tterrag.k9.util.Requirements.RequiredType;
 import com.tterrag.k9.util.Threads;
-
+import discord4j.common.util.Snowflake;
 import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.User;
 import discord4j.core.object.entity.channel.GuildChannel;
 import discord4j.core.object.entity.channel.TextChannel;
 import discord4j.rest.util.Permission;
-import discord4j.common.util.Snowflake;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.time.Duration;
+import java.time.Instant;
 
 @Command
 public class CommandKickClear extends CommandBase {
@@ -37,11 +36,11 @@ public class CommandKickClear extends CommandBase {
     
     @Override
     public Mono<?> process(CommandContext ctx) {
-        if (!ctx.getGuildId().isPresent()) {
+        if (ctx.getGuildId().isEmpty()) {
             return ctx.error("Kickclear is not available in DMs.");
         }
         
-        if (ctx.getArgs().size() < 1) {
+        if (ctx.getArgs().isEmpty()) {
             if (waiting && !confirmed) {
                 confirmed = true;
                 blockedThread.interrupt();

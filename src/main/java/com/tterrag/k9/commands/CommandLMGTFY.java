@@ -1,15 +1,10 @@
 package com.tterrag.k9.commands;
 
+import com.tterrag.k9.commands.api.*;
+import reactor.core.publisher.Mono;
+
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-
-import com.tterrag.k9.commands.api.Argument;
-import com.tterrag.k9.commands.api.Command;
-import com.tterrag.k9.commands.api.CommandBase;
-import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.commands.api.Flag;
-
-import reactor.core.publisher.Mono;
 
 @Command
 public class CommandLMGTFY extends CommandBase {

@@ -1,7 +1,21 @@
 package com.tterrag.k9.mappings.mcp;
 
+import com.google.common.base.Preconditions;
+import com.google.common.reflect.TypeToken;
+import com.google.gson.GsonBuilder;
+import com.tterrag.k9.mappings.DeserializeIntArrayList;
+import com.tterrag.k9.mappings.MappingDownloader;
+import com.tterrag.k9.mappings.mcp.McpVersionJson.McpMappingsJson;
+import com.tterrag.k9.mappings.srg.SrgDownloader;
+import com.tterrag.k9.util.Monos;
+import com.tterrag.k9.util.Patterns;
+import com.tterrag.k9.util.annotation.Nullable;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
+import reactor.core.publisher.Mono;
+import reactor.netty.http.client.HttpClient;
+
 import java.io.File;
-import java.io.IOException;
 import java.net.URI;
 import java.net.URL;
 import java.nio.file.Path;
@@ -9,22 +23,6 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
-
-import com.tterrag.k9.mappings.srg.SrgDownloader;
-import org.apache.commons.io.FileUtils;
-import com.google.common.base.Preconditions;
-import com.google.common.reflect.TypeToken;
-import com.google.gson.GsonBuilder;
-import com.tterrag.k9.mappings.DeserializeIntArrayList;
-import com.tterrag.k9.mappings.MappingDownloader;
-import com.tterrag.k9.mappings.mcp.McpVersionJson.McpMappingsJson;
-import com.tterrag.k9.util.Monos;
-import com.tterrag.k9.util.Patterns;
-import com.tterrag.k9.util.annotation.Nullable;
-
-import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Mono;
-import reactor.netty.http.client.HttpClient;
 
 @Slf4j
 public class McpDownloader extends MappingDownloader<McpMapping, McpDatabase> {
@@ -127,7 +125,7 @@ public class McpDownloader extends MappingDownloader<McpMapping, McpDatabase> {
             }));
     }
 
-    private int getCurrentVersion(File zipFile) throws IOException {
+    private int getCurrentVersion(File zipFile) {
         Matcher matcher = Patterns.MAPPINGS_FILENAME.matcher(zipFile.getName());
         Preconditions.checkArgument(matcher.matches(), "Invalid file found in mappings folder: " + zipFile.getName());
         return Integer.parseInt(matcher.group(1));

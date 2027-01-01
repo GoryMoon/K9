@@ -1,19 +1,16 @@
 package com.tterrag.k9.util;
 
+import com.tterrag.k9.commands.api.CommandContext;
+import discord4j.common.util.Snowflake;
+import discord4j.core.object.entity.Guild;
+import discord4j.core.object.entity.Message;
+import lombok.RequiredArgsConstructor;
+import reactor.core.publisher.Mono;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
-
-import com.beust.jcommander.internal.Maps;
-import com.google.common.collect.ImmutableMap;
-import com.tterrag.k9.commands.api.CommandContext;
-
-import discord4j.core.object.entity.Guild;
-import discord4j.core.object.entity.Message;
-import discord4j.common.util.Snowflake;
-import lombok.RequiredArgsConstructor;
-import reactor.core.publisher.Mono;
 
 @RequiredArgsConstructor
 public class GuildStorage<T> {

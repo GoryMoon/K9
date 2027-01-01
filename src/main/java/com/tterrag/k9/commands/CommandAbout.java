@@ -1,22 +1,20 @@
 package com.tterrag.k9.commands;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Objects;
-
-import discord4j.core.spec.EmbedCreateFields;
-import discord4j.core.spec.EmbedCreateSpec;
-import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang3.time.DurationFormatUtils;
-
 import com.tterrag.k9.K9;
 import com.tterrag.k9.commands.api.Command;
 import com.tterrag.k9.commands.api.CommandBase;
 import com.tterrag.k9.commands.api.CommandContext;
 import com.tterrag.k9.listeners.CommandListener;
 import com.tterrag.k9.util.Monos;
-
+import discord4j.core.spec.EmbedCreateFields;
+import discord4j.core.spec.EmbedCreateSpec;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
+import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.time.DurationFormatUtils;
 import reactor.core.publisher.Mono;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 
 @Command
 public class CommandAbout extends CommandBase {

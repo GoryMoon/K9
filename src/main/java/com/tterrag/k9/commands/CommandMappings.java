@@ -1,40 +1,23 @@
 package com.tterrag.k9.commands;
 
-import java.io.File;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Collectors;
-
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
-import com.tterrag.k9.commands.api.Argument;
-import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.commands.api.CommandPersisted;
-import com.tterrag.k9.commands.api.Flag;
-import com.tterrag.k9.commands.api.ICommand;
-import com.tterrag.k9.commands.api.ReadyContext;
+import com.tterrag.k9.commands.api.*;
 import com.tterrag.k9.mappings.Mapping;
 import com.tterrag.k9.mappings.MappingDatabase;
 import com.tterrag.k9.mappings.MappingDownloader;
 import com.tterrag.k9.mappings.MappingType;
-import com.tterrag.k9.util.GuildStorage;
-import com.tterrag.k9.util.ListMessageBuilder;
-import com.tterrag.k9.util.Monos;
-import com.tterrag.k9.util.NullHelper;
-import com.tterrag.k9.util.PaginatedMessageFactory.PaginatedMessage;
-import com.tterrag.k9.util.Requirements;
+import com.tterrag.k9.util.*;
 import com.tterrag.k9.util.Requirements.RequiredType;
 import com.tterrag.k9.util.annotation.NonNull;
-
 import com.tterrag.k9.util.annotation.Nullable;
 import discord4j.rest.util.Permission;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.io.File;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public abstract class CommandMappings<@NonNull M extends Mapping> extends CommandPersisted<String> {
 
@@ -59,12 +42,13 @@ public abstract class CommandMappings<@NonNull M extends Mapping> extends Comman
       
         @Override
         public String description() {
-            return super.description() + MAPPINGS_MAP.keySet().toString();
+            return super.description() + MAPPINGS_MAP.keySet();
         }
     };
 
     private static final Requirements DEFAULT_VERSION_PERMS = Requirements.builder().with(Permission.MANAGE_GUILD, RequiredType.ALL_OF).build();
-    
+
+    @Nullable
     private final CommandMappings<M> parent;
     
     protected final MappingType type;
@@ -100,7 +84,7 @@ public abstract class CommandMappings<@NonNull M extends Mapping> extends Comman
     @Override
     public Iterable<ICommand> getChildren() {
         if (parent == null) {
-            return NullHelper.notnullJ(Arrays.stream(MappingType.values()).map(type -> createChild(type)).collect(Collectors.toList()), "Arrays#stream");
+            return NullHelper.notnullJ(Arrays.stream(MappingType.values()).map(this::createChild).collect(Collectors.toList()), "Arrays#stream");
         }
         return super.getChildren();
     }
@@ -134,17 +118,17 @@ public abstract class CommandMappings<@NonNull M extends Mapping> extends Comman
         final GuildStorage<String> storage = parent == null ? this.storage : parent.storage;
         
         if (ctx.hasFlag(FLAG_DEFAULT_VERSION)) {
-            if (!ctx.getGuildId().isPresent()) {
+            if (ctx.getGuildId().isEmpty()) {
                 return ctx.error("Cannot set default version in DMs.").then(Mono.empty());
             }
-            if (!DEFAULT_VERSION_PERMS.matches(ctx).block()) {
+            if (Boolean.FALSE.equals(DEFAULT_VERSION_PERMS.matches(ctx).block())) {
                 return ctx.error("You do not have permission to update the default version!").then(Mono.empty());
             }
             String version = ctx.getFlag(FLAG_DEFAULT_VERSION);
             Mono<String> ret;
             if ("latest".equals(version)) {
                 ret = storage.put(ctx, "");
-            } else if (downloader.getMinecraftVersions().any(version::equals).block()) {
+            } else if (Boolean.TRUE.equals(downloader.getMinecraftVersions().any(version::equals).block())) {
                 ret = storage.put(ctx, version);
             } else {
                 return ctx.error("Invalid version.").then(Mono.empty());
@@ -205,7 +189,7 @@ public abstract class CommandMappings<@NonNull M extends Mapping> extends Comman
                                 .stringFunc(m -> m.formatMessage(v))
                                 .color(color)
                                 .build(channel, ctx.getMessage()))
-                            .flatMap(m -> m.send());
+                            .flatMap(PaginatedMessageFactory.PaginatedMessage::send);
                     } else {
                         return ctx.reply("No information found!");
                     }

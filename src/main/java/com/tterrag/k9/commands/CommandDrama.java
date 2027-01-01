@@ -1,13 +1,10 @@
 package com.tterrag.k9.commands;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.math.BigInteger;
-import java.nio.charset.StandardCharsets;
-import java.util.Objects;
-
+import com.tterrag.k9.K9;
+import com.tterrag.k9.commands.api.Command;
+import com.tterrag.k9.commands.api.CommandBase;
+import com.tterrag.k9.commands.api.CommandContext;
+import com.tterrag.k9.util.annotation.Nullable;
 import discord4j.core.object.entity.PartialMember;
 import discord4j.core.object.entity.User;
 import discord4j.core.spec.EmbedCreateSpec;
@@ -15,14 +12,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
 import org.jruby.RubyIO;
 import org.jruby.embed.ScriptingContainer;
-
-import com.tterrag.k9.K9;
-import com.tterrag.k9.commands.api.Command;
-import com.tterrag.k9.commands.api.CommandBase;
-import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.util.annotation.Nullable;
-
 import reactor.core.publisher.Mono;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 
 @Slf4j
 @Command

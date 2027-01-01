@@ -1,24 +1,24 @@
 package com.tterrag.k9.listeners;
 
+import com.tterrag.k9.commands.CommandTrick;
+import com.tterrag.k9.commands.api.CommandRegistrar;
+import com.tterrag.k9.commands.api.ICommand;
+import com.tterrag.k9.util.annotation.Nullable;
+import discord4j.common.util.Snowflake;
+import discord4j.core.event.domain.message.MessageCreateEvent;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.tuple.Pair;
+import reactor.core.publisher.Mono;
+
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.LongFunction;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import org.apache.commons.lang3.tuple.Pair;
-
-import com.tterrag.k9.commands.CommandTrick;
-import com.tterrag.k9.commands.api.CommandRegistrar;
-import com.tterrag.k9.commands.api.ICommand;
-
-import discord4j.common.util.Snowflake;
-import discord4j.core.event.domain.message.MessageCreateEvent;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Mono;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -37,7 +37,7 @@ public class CommandListener {
                    .timeout(Duration.ofMinutes(1))
                    .doOnError(t -> log.error("Error dispatching commands:", t))
                    .onErrorResume(t -> event.getMessage().getChannel()
-                           .flatMap(c -> c.createMessage(msg -> msg.setContent("Unexpected error occurred dispatching command. Please report this to your bot admin."))
+                           .flatMap(c -> c.createMessage().withContent("Unexpected error occurred dispatching command. Please report this to your bot admin.")
                                    .onErrorResume($ -> Mono.empty())) // Don't let errors from reporting errors kill the listener
                            .then())
                    .doOnError(t -> log.error("Command listener errored!", t))
@@ -47,7 +47,7 @@ public class CommandListener {
     private Mono<Void> tryInvoke(MessageCreateEvent evt) {
         // Hardcoded check for "@K9 help" for a global help command
         Mono<String> specialHelpCheck = Mono.just(evt.getMessage())
-                .filter(msg -> !msg.getUserMentions().isEmpty() && msg.getUserMentions().get(0).getId().equals(evt.getClient().getSelfId()))
+                .filter(msg -> !msg.getUserMentions().isEmpty() && msg.getUserMentions().getFirst().getId().equals(evt.getClient().getSelfId()))
                 .map(msg -> msg.getContent().replaceAll("<@!?" + evt.getClient().getSelfId().asLong() + ">", "").trim())
                 .filter(content -> content.toLowerCase(Locale.ROOT).matches("^help.*"))
                 .flatMap(content -> commands.invokeCommand(evt, "help", content.substring(4).trim()).thenReturn(""));
@@ -58,7 +58,7 @@ public class CommandListener {
         
         Mono<?> invokeCommand = Mono.just(patternCache.computeIfAbsent(Pair.of(cmdPrefix, trickPrefix), prefix -> Pattern.compile(String.format(CMD_PATTERN, Pattern.quote(cmdPrefix), Pattern.quote(trickPrefix)), Pattern.DOTALL)))
            .map(p -> p.matcher(evt.getMessage().getContent()))
-           .filter(m -> m.matches())
+           .filter(Matcher::matches)
            .flatMap(m -> {
                String args = m.group(3);
                return commands.invokeCommand(evt, m.group(2), args)
@@ -68,7 +68,7 @@ public class CommandListener {
         return specialHelpCheck.switchIfEmpty(invokeCommand.thenReturn("")).then();
     }
     
-    private Mono<ICommand> runTrickIfPresent(MessageCreateEvent evt, String prefix, String trigger, String name, String args) {
+    private Mono<ICommand> runTrickIfPresent(MessageCreateEvent evt, String prefix, @Nullable String trigger, String name, @Nullable String args) {
         if (prefix.isEmpty() || trigger != null) {
             Snowflake guild = evt.getGuildId().orElse(null);
             CommandTrick cmd = (CommandTrick) commands.findCommand(guild, "trick")
@@ -84,7 +84,7 @@ public class CommandListener {
         return getPrefix(guild.orElse(null));
     }
     
-    public static String getPrefix(Snowflake guild) {
+    public static String getPrefix(@Nullable Snowflake guild) {
         return guild == null ? DEFAULT_PREFIX : prefixes.apply(guild.asLong());
     }
 }

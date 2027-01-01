@@ -1,9 +1,9 @@
 package com.tterrag.k9.commands.api;
 
+import com.tterrag.k9.util.Patterns;
+
 import java.util.Collection;
 import java.util.regex.Pattern;
-
-import com.tterrag.k9.util.Patterns;
 
 public interface Argument<T> {
 

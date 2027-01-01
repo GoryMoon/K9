@@ -1,21 +1,5 @@
 package com.tterrag.k9.commands;
 
-import java.awt.Color;
-import java.io.IOException;
-import java.net.SocketTimeoutException;
-import java.text.NumberFormat;
-import java.time.Instant;
-import java.util.Comparator;
-import java.util.Optional;
-import java.util.Random;
-import java.util.Set;
-import java.util.TreeSet;
-
-import discord4j.core.spec.EmbedCreateSpec;
-import org.jsoup.HttpStatusException;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
 import com.google.common.base.Joiner;
 import com.tterrag.k9.commands.api.Argument;
 import com.tterrag.k9.commands.api.CommandBase;
@@ -29,8 +13,20 @@ import com.tterrag.k9.util.annotation.NonNull;
 import com.tterrag.k9.util.annotation.NonNullFields;
 import com.tterrag.k9.util.annotation.Nullable;
 import discord4j.core.object.entity.Message;
+import discord4j.core.spec.EmbedCreateSpec;
 import lombok.extern.slf4j.Slf4j;
+import org.jsoup.HttpStatusException;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import reactor.core.publisher.Mono;
+
+import java.awt.*;
+import java.io.IOException;
+import java.net.SocketTimeoutException;
+import java.text.NumberFormat;
+import java.time.Instant;
+import java.util.*;
 
 @Slf4j
 //@Command
@@ -286,14 +282,12 @@ public class CommandCurse extends CommandBase {
                 log.info("Caught timeout loading URL: {}", url);
                 log.info("Retrying in 5 seconds...");
                 Threads.sleep(5000);
-            } catch (IOException e) {
-                throw e;
             }
         }
         return ret;
     }
 
-    private final String formatPercent(double pct) {
+    private String formatPercent(double pct) {
         NumberFormat pctFmt = NumberFormat.getPercentInstance();
         pctFmt.setMaximumFractionDigits(pct >= 0.1 ? 0 : pct >= 0.01 ? 1 : 4);
         return pctFmt.format(pct);

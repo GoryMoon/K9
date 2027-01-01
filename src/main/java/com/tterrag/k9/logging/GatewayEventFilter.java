@@ -1,26 +1,28 @@
 package com.tterrag.k9.logging;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import org.slf4j.Marker;
-
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.turbo.TurboFilter;
 import ch.qos.logback.core.spi.FilterReply;
+import com.tterrag.k9.util.annotation.Nullable;
+import lombok.Setter;
+import org.slf4j.Marker;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Taken from Discord4J, used with permission. Licensed under LGPL3.
  */
 public class GatewayEventFilter extends TurboFilter {
 
+    @Setter
     private String logger;
     private final List<String> includedEvents = new ArrayList<>();
     private final List<String> excludedEvents = new ArrayList<>();
 
     @Override
-    public FilterReply decide(Marker marker, Logger log, Level level, String format, Object[] params, Throwable t) {
+    public FilterReply decide(Marker marker, Logger log, Level level, @Nullable String format, Object[] params, Throwable t) {
         String logName = log.getName();
         if (logName.equals(logger) ||
                 (logger == null && logName.endsWith("protocol.sender") || logName.endsWith("protocol.receiver"))) {
@@ -34,10 +36,6 @@ public class GatewayEventFilter extends TurboFilter {
             }
         }
         return FilterReply.NEUTRAL;
-    }
-
-    public void setLogger(String logger) {
-        this.logger = logger;
     }
 
     public void addInclude(String include) {

@@ -1,24 +1,17 @@
 package com.tterrag.k9.util;
 
-import java.util.Collection;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.Optional;
-import java.util.OptionalInt;
-import java.util.OptionalLong;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import com.tterrag.k9.util.annotation.Nullable;
-import lombok.*;
-import org.apache.commons.lang3.tuple.Pair;
-
 import com.google.common.base.Preconditions;
 import com.google.common.primitives.Primitives;
+import com.tterrag.k9.util.annotation.Nullable;
+import lombok.*;
 import net.jodah.typetools.TypeResolver;
+import org.apache.commons.lang3.tuple.Pair;
 import reactor.core.publisher.Mono;
+
+import java.util.*;
+import java.util.Map.Entry;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * General purpose class to create "bindings" for a java type, to be used in user-facing APIs (currently just clojure).
@@ -153,11 +146,11 @@ public class TypeBinding<T> {
     }
 
     public TypeBinding<T> bindOptionalInt(String name, Function<T, OptionalInt> val) {
-        return bind(name, new ObjectBinding(val.andThen(o -> o.isPresent() ? (Integer) o.getAsInt() : null), int.class, true));
+        return bind(name, new ObjectBinding(val.andThen(o -> o.isPresent() ? o.getAsInt() : null), int.class, true));
     }
     
     public TypeBinding<T> bindOptionalLong(String name, Function<T, OptionalLong> val) {
-        return bind(name, new ObjectBinding(val.andThen(o -> o.isPresent() ? (Long) o.getAsLong() : null), long.class, true));
+        return bind(name, new ObjectBinding(val.andThen(o -> o.isPresent() ? o.getAsLong() : null), long.class, true));
     }
 
     public <R> TypeBinding<T> bindRecursive(String name, Function<T, R> converter, TypeBinding<R> creator) {
@@ -193,16 +186,15 @@ public class TypeBinding<T> {
         while (iter.hasNext()) {
             Entry<String, Binding<T>> e = iter.next();
             Binding<T> binding = e.getValue();
-            char treeChar = iter.hasNext() ? '\u251C' : '\u2514';
-            if (binding instanceof TypeBinding.ObjectBinding) {
-                TypeBinding<T>.ObjectBinding objectBinding = (TypeBinding<T>.ObjectBinding) binding;
+            char treeChar = iter.hasNext() ? '├' : '└';
+            if (binding instanceof TypeBinding<?>.ObjectBinding objectBinding) {
                 String resultName = objectBinding.getResultClass().getSimpleName();
                 if (objectBinding.isOptional()) {
                     resultName += "?";
                 }
                 ret.append(treeChar).append(e.getKey()).append(": ").append(resultName).append(eol);
             } else if (binding instanceof TypeBinding.RecursiveBinding) {
-                ret.append(treeChar).append(e.getKey()).append(": ").append(((TypeBinding<T>.RecursiveBinding<?>) binding).getChild().toStringRecursive(indent + (iter.hasNext() ? "\u2502  " : "   "))).append(eol);
+                ret.append(treeChar).append(e.getKey()).append(": ").append(((TypeBinding<T>.RecursiveBinding<?>) binding).getChild().toStringRecursive(indent + (iter.hasNext() ? "│  " : "   "))).append(eol);
             } else {
                 throw new IllegalArgumentException();
             }

@@ -1,29 +1,22 @@
 package com.tterrag.k9.util;
 
+import clojure.java.api.Clojure;
+import clojure.lang.*;
+import com.google.common.collect.ImmutableMap;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Delegate;
+import org.apache.commons.lang3.ArrayUtils;
+
+import java.io.Serial;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
-import org.apache.commons.lang3.ArrayUtils;
-
-import com.google.common.collect.ImmutableMap;
-
-import clojure.java.api.Clojure;
-import clojure.lang.APersistentMap;
-import clojure.lang.Associative;
-import clojure.lang.Counted;
-import clojure.lang.IFn;
-import clojure.lang.ISeq;
-import clojure.lang.PersistentHashMap;
-import clojure.lang.PersistentVector;
-import clojure.lang.Seqable;
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.Delegate;
-
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public class TypeBindingPersistentMap extends APersistentMap {
 
+    @Serial
     private static final long serialVersionUID = -4249276771716260359L;
 
     private interface Excludes {
@@ -62,7 +55,7 @@ public class TypeBindingPersistentMap extends APersistentMap {
     private static <T extends Map> T vectorize(T map) {
         for (Entry e : (Set<Entry>) map.entrySet()) {
             if (e.getValue() instanceof PersistentHashMap) {
-                continue;
+                // NOOP
             } else if (e.getValue() instanceof Iterable) {
                 e.setValue(PersistentVector.create((Iterable<?>) e.getValue()));
             } else if (e.getValue() instanceof Object[]) {

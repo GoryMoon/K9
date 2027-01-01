@@ -1,7 +1,5 @@
 package com.tterrag.k9.util;
 
-import java.io.InputStream;
-
 import com.tterrag.k9.util.annotation.Nullable;
 import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.channel.MessageChannel;
@@ -11,8 +9,13 @@ import discord4j.core.spec.MessageCreateSpec;
 import discord4j.core.spec.MessageEditSpec;
 import discord4j.discordjson.possible.Possible;
 import discord4j.rest.util.AllowedMentions;
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.With;
 import reactor.core.publisher.Mono;
+
+import java.io.InputStream;
 
 @With
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
@@ -21,7 +24,7 @@ public class BakedMessage {
 
     @Nullable
     private final String content;
-    @Nullable
+    @javax.annotation.Nullable
     private final EmbedCreateSpec.Builder embed;
     @Nullable
     private final InputStream file;

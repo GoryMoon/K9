@@ -1,16 +1,13 @@
 package com.tterrag.k9.commands;
 
-import com.tterrag.k9.commands.api.Argument;
-import com.tterrag.k9.commands.api.Command;
-import com.tterrag.k9.commands.api.CommandBase;
-import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.commands.api.ReadyContext;
+import com.tterrag.k9.commands.api.*;
 import com.tterrag.k9.mappings.yarn.YarnDownloader;
-
 import discord4j.common.util.Snowflake;
 import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.rest.util.Color;
 import reactor.core.publisher.Mono;
+
+import java.util.List;
 
 @Command
 public class CommandYarnVersions extends CommandBase {
@@ -35,12 +32,12 @@ public class CommandYarnVersions extends CommandBase {
                 .filter(v -> !v.isEmpty())
                 .switchIfEmpty(YarnDownloader.INSTANCE.getLatestMinecraftVersion(false))
                 .flatMap(version -> Mono.justOrEmpty(YarnDownloader.INSTANCE.getIndexedVersions().get(version))
-                    .map(v -> v.get(0))
+                    .map(List::getFirst)
                     .map(v -> EmbedCreateSpec.builder()
                             .title("Latest mappings for MC " + version)
-                            .description("Version: " + v.getBuild())
-                            .addField("Full Version", "`" + v.getVersion() + "`", true)
-                            .addField("Gradle String", "`mappings '" + v.getMaven() + "'`", true)
+                            .description("Version: " + v.build())
+                            .addField("Full Version", "`" + v.version() + "`", true)
+                            .addField("Gradle String", "`mappings '" + v.maven() + "'`", true)
                             .color(Color.of(CommandYarn.COLOR)))
                     .switchIfEmpty(ctx.error("No such version: " + version)))
                 .flatMap(emb -> ctx.reply(emb.build()));

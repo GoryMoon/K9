@@ -1,23 +1,18 @@
 package com.tterrag.k9.util;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Lists;
 import com.tterrag.k9.util.annotation.NonNull;
 import com.tterrag.k9.util.annotation.NonNullFields;
 import com.tterrag.k9.util.annotation.NonNullMethods;
 import com.tterrag.k9.util.annotation.Nullable;
-
+import discord4j.common.util.Snowflake;
 import discord4j.core.event.domain.message.ReactionAddEvent;
 import discord4j.core.object.emoji.Emoji;
 import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.channel.Channel.Type;
 import discord4j.core.object.entity.channel.GuildChannel;
 import discord4j.core.object.entity.channel.MessageChannel;
-import discord4j.common.util.Snowflake;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import lombok.Getter;
@@ -25,6 +20,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import reactor.core.publisher.Mono;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 public enum PaginatedMessageFactory {
 
@@ -149,9 +148,9 @@ public enum PaginatedMessageFactory {
 	
 	/* == Event Handlers == */
 
-	private static final String LEFT_ARROW = "\u2B05";
-	private static final String RIGHT_ARROW = "\u27A1";
-	private static final String X = "\u274C";
+	private static final String LEFT_ARROW = "⬅";
+	private static final String RIGHT_ARROW = "➡";
+	private static final String X = "❌";
 
 	public Mono<?> onReactAdd(ReactionAddEvent event) {
 	    Snowflake msgId = event.getMessageId();

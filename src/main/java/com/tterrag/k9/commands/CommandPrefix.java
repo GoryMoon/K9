@@ -1,35 +1,22 @@
 package com.tterrag.k9.commands;
 
-import java.io.File;
-import java.io.IOException;
-
-import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.TypeAdapter;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
-import com.tterrag.k9.K9;
 import com.tterrag.k9.commands.CommandPrefix.PrefixData;
-import com.tterrag.k9.commands.api.Command;
-import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.commands.api.CommandPersisted;
-import com.tterrag.k9.commands.api.Flag;
-import com.tterrag.k9.commands.api.ReadyContext;
+import com.tterrag.k9.commands.api.*;
 import com.tterrag.k9.listeners.CommandListener;
 import com.tterrag.k9.util.DelegatingTypeReader;
 import com.tterrag.k9.util.Requirements;
 import com.tterrag.k9.util.Requirements.RequiredType;
-
-import discord4j.rest.util.Permission;
 import discord4j.common.util.Snowflake;
-import discord4j.core.GatewayDiscordClient;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import discord4j.rest.util.Permission;
+import lombok.*;
 import reactor.core.publisher.Mono;
+
+import java.io.IOException;
 
 @Command
 public class CommandPrefix extends CommandPersisted<PrefixData> {
@@ -86,8 +73,8 @@ public class CommandPrefix extends CommandPersisted<PrefixData> {
     public void gatherParsers(GsonBuilder builder) {
         super.gatherParsers(builder);
         // Backwards compat: load from string primitive
-        builder.registerTypeAdapterFactory(new DelegatingTypeReader<PrefixData>(PrefixData.class) {
-            
+        builder.registerTypeAdapterFactory(new DelegatingTypeReader<>(PrefixData.class) {
+
             @Override
             protected PrefixData readDelegate(TypeAdapter<PrefixData> delegate, JsonReader in) throws IOException {
                 if (in.peek() == JsonToken.STRING) {

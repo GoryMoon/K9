@@ -1,23 +1,19 @@
 package com.tterrag.k9.commands;
 
+import com.google.gson.GsonBuilder;
+import com.tterrag.k9.commands.api.*;
+import com.tterrag.k9.util.BakedMessage;
+import com.tterrag.k9.util.Requirements;
+import com.tterrag.k9.util.Requirements.RequiredType;
+import discord4j.common.util.Snowflake;
+import discord4j.core.object.entity.User;
+import discord4j.rest.util.Permission;
+import reactor.core.publisher.Mono;
+
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-
-import com.google.gson.GsonBuilder;
-import com.tterrag.k9.commands.api.Argument;
-import com.tterrag.k9.commands.api.Command;
-import com.tterrag.k9.commands.api.CommandBase;
-import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.commands.api.CommandPersisted;
-import com.tterrag.k9.util.BakedMessage;
-import com.tterrag.k9.util.Requirements;
-import com.tterrag.k9.util.Requirements.RequiredType;
-
-import discord4j.common.util.Snowflake;
-import discord4j.rest.util.Permission;
-import reactor.core.publisher.Mono;
 
 @Command
 public class CommandDump extends CommandBase {
@@ -55,7 +51,7 @@ public class CommandDump extends CommandBase {
                                 + LocalDateTime.now().format(TIME_FORMAT) + ".json"))
                 // DM to the command author
                 .flatMap(m -> ctx.getMember()
-                        .flatMap(u -> u.getPrivateChannel())
+                        .flatMap(User::getPrivateChannel)
                         .flatMap(m::send)
                         // Delete the command if all succeeded
                         .flatMap(msg -> ctx.getMessage().delete().thenReturn(msg)))

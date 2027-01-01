@@ -1,10 +1,9 @@
 package com.tterrag.k9.mappings;
 
-import java.util.function.Function;
-
 import com.tterrag.k9.util.annotation.Nullable;
-
 import lombok.RequiredArgsConstructor;
+
+import java.util.function.Function;
 
 @RequiredArgsConstructor
 public enum NameType {

@@ -1,15 +1,14 @@
 package com.tterrag.k9.commands.api;
 
-import java.io.File;
-
 import com.google.gson.Gson;
 import com.tterrag.k9.K9;
-
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.domain.Event;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
+
+import java.io.File;
 
 @RequiredArgsConstructor
 public class ReadyContext {

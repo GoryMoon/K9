@@ -1,12 +1,12 @@
 package com.tterrag.k9.mappings;
 
+import com.tterrag.k9.util.annotation.NonNull;
+
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
-
-import com.tterrag.k9.util.annotation.NonNull;
 
 public interface MappingDatabase<@NonNull T extends Mapping> {
     

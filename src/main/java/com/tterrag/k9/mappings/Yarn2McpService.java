@@ -1,5 +1,33 @@
 package com.tterrag.k9.mappings;
 
+import com.google.common.base.Joiner;
+import com.google.common.base.Strings;
+import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.ListMultimap;
+import com.google.common.hash.HashCode;
+import com.google.common.hash.HashFunction;
+import com.google.common.hash.Hashing;
+import com.tterrag.k9.mappings.mcp.IntermediateMapping;
+import com.tterrag.k9.mappings.mcp.McpDownloader;
+import com.tterrag.k9.mappings.mcp.McpMapping;
+import com.tterrag.k9.mappings.mcp.McpMapping.Side;
+import com.tterrag.k9.mappings.srg.SrgDatabase;
+import com.tterrag.k9.mappings.srg.SrgDownloader;
+import com.tterrag.k9.mappings.srg.SrgMapping;
+import com.tterrag.k9.mappings.yarn.YarnDownloader;
+import com.tterrag.k9.util.Monos;
+import com.tterrag.k9.util.annotation.Nullable;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.http.HttpStatusClass;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
+import reactor.netty.http.client.HttpClient;
+import reactor.util.function.Tuple2;
+
 import java.io.IOException;
 import java.io.Writer;
 import java.net.URI;
@@ -14,45 +42,10 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.Base64;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.SortedMap;
-import java.util.TreeMap;
+import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-
-import com.tterrag.k9.mappings.srg.SrgDownloader;
-import org.apache.commons.io.FileUtils;
-
-import com.google.common.base.Joiner;
-import com.google.common.base.Strings;
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.ListMultimap;
-import com.google.common.hash.HashCode;
-import com.google.common.hash.HashFunction;
-import com.google.common.hash.Hashing;
-import com.tterrag.k9.mappings.mcp.IntermediateMapping;
-import com.tterrag.k9.mappings.mcp.McpDownloader;
-import com.tterrag.k9.mappings.mcp.McpMapping;
-import com.tterrag.k9.mappings.mcp.McpMapping.Side;
-import com.tterrag.k9.mappings.srg.SrgDatabase;
-import com.tterrag.k9.mappings.srg.SrgMapping;
-import com.tterrag.k9.mappings.yarn.YarnDownloader;
-import com.tterrag.k9.util.Monos;
-
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
-import io.netty.handler.codec.http.HttpStatusClass;
-import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
-import reactor.core.scheduler.Schedulers;
-import reactor.netty.http.client.HttpClient;
-import reactor.util.function.Tuple2;
 
 @Slf4j
 public class Yarn2McpService {
@@ -139,9 +132,9 @@ public class Yarn2McpService {
     
     private Mono<Void> publishIfNotExists(String version, boolean stable, String name, BiFunction<String, Boolean, Mono<Void>> func) {
         return Mono.fromSupplier(() -> getOutputURL(version, stable, name))
-            .filterWhen(url -> remoteFileMissing(url))
+            .filterWhen(this::remoteFileMissing)
             .flatMap($ -> func.apply(version, stable)
-                    .doOnError(t -> log.error("Error publishing " + name + " mappings for version " + version, t))
+                    .doOnError(t -> log.error("Error publishing {} mappings for version {}", name, version, t))
                     .onErrorResume(t -> Mono.empty()));
     }
     
@@ -172,7 +165,7 @@ public class Yarn2McpService {
         return Mono.zip(getSrgs(yarnVersion),
                         YarnDownloader.INSTANCE.getDatabase(yarnVersion),
                         McpDownloader.INSTANCE.getDatabase(mcpVersion))
-                .doOnNext($ -> log.info("Publishing mixed mappings for MC " + mcpVersion + "/" + yarnVersion))
+                .doOnNext($ -> log.info("Publishing mixed mappings for MC {}/{}", mcpVersion, yarnVersion))
                 .flatMap(srgs -> setupTempDir().thenReturn(srgs))
                 .as(Monos.groupWith(Flux.just(SUPPORTED_TYPES), (type, dbs) -> Mono.zip(
                         findMatching(type, dbs.getT1(), dbs.getT2()),
@@ -192,10 +185,10 @@ public class Yarn2McpService {
     
     private Mono<Void> publishMappings(String version, boolean stable) {
         return Mono.zip(getSrgs(version), YarnDownloader.INSTANCE.getDatabase(version))
-                .doOnNext($ -> log.info("Publishing yarn-over-mcp for MC " + version))
+                .doOnNext($ -> log.info("Publishing yarn-over-mcp for MC {}", version))
                 .flatMap(srgs -> setupTempDir().thenReturn(srgs))
                 .as(Monos.groupWith(Flux.just(SUPPORTED_TYPES), (type, t) -> findMatching(type, t.getT1(), t.getT2())))
-                .flatMap(gf -> gf.flatMapIterable(m -> m.entrySet())
+                .flatMap(gf -> gf.flatMapIterable(SortedMap::entrySet)
                         .filter(e -> e.getKey().getName() != null || e.getValue().getName() != null)
                         .map(e -> toCsv(e.getKey(), e.getValue()))
                         .collectList()
@@ -221,7 +214,7 @@ public class Yarn2McpService {
                 List<? extends M1> aMappings = aBySrg.get(key);
                 List<? extends M2> bMappings = bBySrg.get(key);
                 if (!aMappings.isEmpty() && !bMappings.isEmpty()) {
-                    ret.put(aMappings.get(0), bMappings.get(0));
+                    ret.put(aMappings.getFirst(), bMappings.getFirst());
                 }
             }
             return ret;
@@ -235,7 +228,7 @@ public class Yarn2McpService {
             Map<String, M2> yarnBySignature = bySignature(yarn.getTable(NameType.ORIGINAL, type));
             return Flux.fromIterable(mcpBySignature.entrySet())
                     .filter(e -> yarnBySignature.containsKey(e.getKey()))
-                    .collectMap(Map.Entry::getValue, e -> yarnBySignature.get(e.getKey()), () -> new TreeMap<M1, M2>(bySrg()))
+                    .collectMap(Map.Entry::getValue, e -> yarnBySignature.get(e.getKey()), () -> new TreeMap<>(bySrg()))
                     .map(m -> (SortedMap<M1, M2>) m); // wtf reactor?
         });
     }
@@ -253,7 +246,8 @@ public class Yarn2McpService {
                 m1 instanceof McpMapping ? ((McpMapping)m1).getSide().ordinal() : Side.BOTH.ordinal(),
                 Strings.nullToEmpty(m2.getName() != null ? getComment(m2) : getComment(m1)));
     }
-    
+
+    @Nullable
     private String getComment(Mapping m) {
         if (m instanceof CommentedMapping) {
             return ((CommentedMapping) m).getComment();
@@ -273,12 +267,12 @@ public class Yarn2McpService {
     
     private Mono<Path> writeToFile(String version, boolean stable, MappingType type, List<String> csv, String name) {
         return Mono.fromCallable(() -> {
-            log.info("Writing yarn-to-mcp data for " + version + " [" + type + "] to temp file");
+            log.info("Writing yarn-to-mcp data for {} [{}] to temp file", version, type);
             Map<String, String> env = new HashMap<>(); 
             env.put("create", "true");
             Path tmp = tempDir.resolve(version + "-" + name + ".zip");
             URI uri = URI.create("jar:" + tmp.toUri());
-            String text = "searge,name,side,desc" + EOL + csv.stream().collect(Collectors.joining(EOL));
+            String text = "searge,name,side,desc" + EOL + String.join(EOL, csv);
             try (FileSystem fs = FileSystems.newFileSystem(uri, env)) {
                 writeToFile(fs.getPath(type.getCsvName() + ".csv"), text);
             }
@@ -299,7 +293,7 @@ public class Yarn2McpService {
             Object[] args = { filename.substring(0, split), filename.substring(split + 1) };
             String pomText = String.format(POM_TEMPLATE, args);
 
-            return Mono.fromRunnable(() -> log.info("Uploading yarn-to-mcp data to " + zipURL))
+            return Mono.fromRunnable(() -> log.info("Uploading yarn-to-mcp data to {}", zipURL))
                     .then(writeFile(zipURL, file))
                     .then(Mono.fromCallable(() -> Files.readAllBytes(file))
                             .flatMap(b -> writeHashes(zipURL, b)))

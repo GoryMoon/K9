@@ -1,15 +1,14 @@
 package com.tterrag.k9.util;
 
-import java.io.IOException;
-
 import com.google.gson.Gson;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
-
 import lombok.RequiredArgsConstructor;
+
+import java.io.IOException;
 
 @RequiredArgsConstructor
 public class DelegatingTypeReader<R> implements TypeAdapterFactory {
@@ -22,7 +21,7 @@ public class DelegatingTypeReader<R> implements TypeAdapterFactory {
             return null;
         }
         final TypeAdapter<T> delegate = gson.getDelegateAdapter(this, type);
-        return new TypeAdapter<T>() {
+        return new TypeAdapter<>() {
 
             public void write(JsonWriter out, T value) throws IOException {
                 delegate.write(out, value);

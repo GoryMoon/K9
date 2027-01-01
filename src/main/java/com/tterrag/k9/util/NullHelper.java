@@ -1,8 +1,8 @@
 package com.tterrag.k9.util;
 
-import javax.annotation.Nonnull;
-
 import com.tterrag.k9.util.annotation.Nullable;
+
+import javax.annotation.Nonnull;
 
 /**
  * Adapted from 
@@ -16,28 +16,28 @@ public final class NullHelper {
 
     private NullHelper() {}
 
-    public final static <P> P notnull(@Nullable P o, String message) {
+    public static <P> P notnull(@Nullable P o, String message) {
         if (o == null) {
             throw new NullPointerException("Houston we have a problem: '" + message + "'. " + "Please report this to the K9 bugtracker unless you are using some old version. Thank you.");
         }
         return o;
     }
 
-    public final static <P> P notnullJ(@Nullable P o, String message) {
+    public static <P> P notnullJ(@Nullable P o, String message) {
         if (o == null) {
             throw new NullPointerException("There was a problem with Java: The call '" + message + "' returned null even though it should not be able to do that. Is your Java broken?");
         }
         return o;
     }
 
-    public final static <P> P notnullD(@Nullable P o, String message) {
+    public static <P> P notnullD(@Nullable P o, String message) {
         if (o == null) {
             throw new NullPointerException("There was a problem with Discord4J: The call '" + message + "' returned null even though it should not be able to do that!");
         }
         return o;
     }
     
-    public final static <P> P notnullL(@Nullable P o, String message) {
+    public static <P> P notnullL(@Nullable P o, String message) {
         if (o == null) {
             throw new NullPointerException("There was a problem with a library: The call '" + message + "' returned null even though it should not be able to do that!");
         }
@@ -48,12 +48,12 @@ public final class NullHelper {
      * Returns its {@link Nonnull} argument unchanged as {@link Nullable}. Use this if you want to null-check values
      * that are annotated non-null but are known not to be.
      */
-    public final static @Nullable <P> P untrust(P o) {
+    public static @Nullable <P> P untrust(P o) {
         return o;
     }
 
     @SafeVarargs
-    public final static <P> P first(@Nullable P... o) {
+    public static <P> P first(@Nullable P... o) {
         for (P on : notnullJ(o, "... param is null")) {
             if (on != null) {
                 return on;

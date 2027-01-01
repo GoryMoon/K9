@@ -1,11 +1,11 @@
 package com.tterrag.k9.mappings.yarn;
 
+import com.tterrag.k9.mappings.FastIntLookupDatabase;
+import com.tterrag.k9.mappings.NoSuchVersionException;
+
 import java.io.File;
 import java.io.IOException;
 import java.util.Collection;
-
-import com.tterrag.k9.mappings.FastIntLookupDatabase;
-import com.tterrag.k9.mappings.NoSuchVersionException;
 
 public class YarnDatabase extends FastIntLookupDatabase<TinyMapping> {
 

@@ -8,7 +8,7 @@ package com.tterrag.k9.util;
  */
 public class InterruptibleCharSequence implements CharSequence {
 
-    CharSequence inner;
+    final CharSequence inner;
     // public long counter = 0;
 
     public InterruptibleCharSequence(CharSequence inner) {

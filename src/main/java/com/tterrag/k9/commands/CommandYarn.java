@@ -7,7 +7,6 @@ import com.tterrag.k9.mappings.MappingType;
 import com.tterrag.k9.mappings.yarn.TinyMapping;
 import com.tterrag.k9.mappings.yarn.YarnDownloader;
 import com.tterrag.k9.util.annotation.NonNull;
-
 import reactor.core.publisher.Mono;
 
 @Command

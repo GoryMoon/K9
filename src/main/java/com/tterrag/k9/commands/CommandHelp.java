@@ -1,17 +1,12 @@
 package com.tterrag.k9.commands;
 
-import java.util.Collections;
-import java.util.Optional;
-
-import com.tterrag.k9.commands.api.Argument;
-import com.tterrag.k9.commands.api.Command;
-import com.tterrag.k9.commands.api.CommandBase;
-import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.commands.api.Flag;
-import com.tterrag.k9.commands.api.ICommand;
+import com.tterrag.k9.commands.api.*;
 import com.tterrag.k9.listeners.CommandListener;
 import discord4j.core.spec.EmbedCreateSpec;
 import reactor.core.publisher.Mono;
+
+import java.util.Collections;
+import java.util.Optional;
 
 @Command
 public class CommandHelp extends CommandBase {

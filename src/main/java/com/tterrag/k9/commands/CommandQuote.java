@@ -1,5 +1,31 @@
 package com.tterrag.k9.commands;
 
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import com.google.gson.reflect.TypeToken;
+import com.tterrag.k9.commands.CommandQuote.Quote;
+import com.tterrag.k9.commands.api.*;
+import com.tterrag.k9.util.ListMessageBuilder;
+import com.tterrag.k9.util.NullHelper;
+import com.tterrag.k9.util.PaginatedMessageFactory.PaginatedMessage;
+import com.tterrag.k9.util.Requirements;
+import com.tterrag.k9.util.Requirements.RequiredType;
+import com.tterrag.k9.util.annotation.Nullable;
+import discord4j.common.util.Snowflake;
+import discord4j.core.event.domain.message.ReactionAddEvent;
+import discord4j.core.object.emoji.Emoji;
+import discord4j.core.object.emoji.UnicodeEmoji;
+import discord4j.core.object.entity.Message;
+import discord4j.core.object.entity.User;
+import discord4j.core.object.entity.channel.TextChannel;
+import discord4j.core.spec.EmbedCreateSpec;
+import discord4j.core.spec.MessageEditSpec;
+import discord4j.rest.util.Permission;
+import lombok.*;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.time.DurationFormatUtils;
+import reactor.core.publisher.Mono;
+
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
@@ -9,43 +35,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-
-import discord4j.core.spec.EmbedCreateSpec;
-import discord4j.core.spec.MessageEditSpec;
-import org.apache.commons.lang3.time.DurationFormatUtils;
-
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
-import com.google.gson.reflect.TypeToken;
-import com.tterrag.k9.commands.CommandQuote.Quote;
-import com.tterrag.k9.commands.api.Argument;
-import com.tterrag.k9.commands.api.Command;
-import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.commands.api.CommandPersisted;
-import com.tterrag.k9.commands.api.Flag;
-import com.tterrag.k9.commands.api.ReadyContext;
-import com.tterrag.k9.util.ListMessageBuilder;
-import com.tterrag.k9.util.NullHelper;
-import com.tterrag.k9.util.PaginatedMessageFactory.PaginatedMessage;
-import com.tterrag.k9.util.Requirements;
-import com.tterrag.k9.util.Requirements.RequiredType;
-import com.tterrag.k9.util.annotation.Nullable;
-
-import discord4j.common.util.Snowflake;
-import discord4j.core.event.domain.message.ReactionAddEvent;
-import discord4j.core.object.emoji.Emoji;
-import discord4j.core.object.emoji.UnicodeEmoji;
-import discord4j.core.object.entity.Message;
-import discord4j.core.object.entity.User;
-import discord4j.core.object.entity.channel.TextChannel;
-import discord4j.rest.util.Permission;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
-import lombok.extern.slf4j.Slf4j;
-import reactor.core.publisher.Mono;
 
 @Slf4j
 @Command
@@ -63,9 +52,9 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
             
             private final CommandContext ctx;
             
-            AtomicLong time;
+            final AtomicLong time;
             
-            AtomicInteger queued = new AtomicInteger(1);
+            final AtomicInteger queued = new AtomicInteger(1);
             
             BattleThread(CommandContext ctx, long time) {
                 this.ctx = ctx;
@@ -138,7 +127,7 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
                                 storage.get(ctx).ifPresent(data -> data.remove(loser));
                                 results.addField(SKULL.getRaw() + " Here lies quote #" + loser + ". May it rest in peace. " + SKULL.getRaw(), loserQuote.print(true), false);
                             }
-                            runoffResult.edit().withEmbeds(results.build());
+                            runoffResult.edit().withEmbeds(results.build()).block();
                         }
                     }
                 } finally {
@@ -154,6 +143,9 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
                         existingMessage.edit().withEmbeds(msgSupplier.getMessage(time, time)).block()
                         :
                         ctx.reply(msgSupplier.getMessage(time, time)).block();
+
+                if (msg == null)
+                    return null;
       
                 final long sentTime = System.currentTimeMillis();
                 final long endTime = sentTime + time;
@@ -175,7 +167,7 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
                         first = false;
                         try {
                             long maxWait = TimeUnit.MINUTES.toMillis(1);
-                            long halfTime = Math.clamp(remaining / 2L, TimeUnit.SECONDS.toMillis(5), remaining);
+                            long halfTime = Math.min(remaining, Math.max(remaining / 2L, TimeUnit.SECONDS.toMillis(5)));
                             Thread.sleep(Math.min(maxWait, halfTime));
                         } catch (InterruptedException ex) {
                             return cancel(msg);
@@ -311,7 +303,7 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
         }
 
         public Mono<Void> enqueueBattles(CommandContext ctx, int numBattles) {
-            Mono<BattleThread> battleResult = Mono.empty();
+            Mono<BattleThread> battleResult;
             if (!battles.containsKey(ctx.getChannelId())) {
                 battleResult = battle(ctx);
                 if (numBattles > 0) {
@@ -400,7 +392,8 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
     
     @Override
     protected TypeToken<ConcurrentHashMap<Integer, Quote>> getDataType() {
-        return new TypeToken<ConcurrentHashMap<Integer, Quote>>(){};
+        return new TypeToken<>() {
+        };
     }
     
     @Override
@@ -412,7 +405,7 @@ public class CommandQuote extends CommandPersisted<ConcurrentHashMap<Integer, Qu
                         .then());
     }
     
-    Random rand = new Random();
+    final Random rand = new Random();
 
     @Override
     public Mono<?> process(CommandContext ctx) {

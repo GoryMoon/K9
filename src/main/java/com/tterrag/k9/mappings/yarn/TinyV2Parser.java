@@ -1,5 +1,15 @@
 package com.tterrag.k9.mappings.yarn;
 
+import com.tterrag.k9.mappings.MappingType;
+import com.tterrag.k9.mappings.NameType;
+import com.tterrag.k9.mappings.Parser;
+import com.tterrag.k9.util.annotation.Nullable;
+import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import lombok.*;
+import lombok.experimental.Accessors;
+import org.apache.commons.text.StringEscapeUtils;
+
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
@@ -9,21 +19,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.zip.ZipError;
-
-import com.tterrag.k9.mappings.MappingType;
-import com.tterrag.k9.mappings.NameType;
-import com.tterrag.k9.mappings.Parser;
-import com.tterrag.k9.util.annotation.Nullable;
-
-import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
-import lombok.experimental.Accessors;
-import org.apache.commons.text.StringEscapeUtils;
 
 @RequiredArgsConstructor
 public class TinyV2Parser implements Parser<File, TinyMapping> {
@@ -99,7 +94,7 @@ public class TinyV2Parser implements Parser<File, TinyMapping> {
                 }
                 ret = pMapping;
             } else {
-                ret = new TinyMapping(db, type, owner, desc, original, intermediate, name, comment, params.size() > 0 && params.get(0).getIndex() == 0);
+                ret = new TinyMapping(db, type, owner, desc, original, intermediate, name, comment, !params.isEmpty() && params.getFirst().getIndex() == 0);
                 params.forEach(p -> p.setParentMapping(ret));
             }
             return ret;
@@ -120,7 +115,7 @@ public class TinyV2Parser implements Parser<File, TinyMapping> {
     private final PartialMapping HEADER = new Dummy();
     private final PartialMapping UNKNOWN = new Dummy();
 
-    private Collection<TinyMapping> parseV2(List<String> lines) throws IOException {
+    private Collection<TinyMapping> parseV2(List<String> lines) {
         List<TinyMapping> ret = new ArrayList<>();
         Deque<PartialMapping> sections = new LinkedList<>();
         Map<String, String> properties = new HashMap<>();

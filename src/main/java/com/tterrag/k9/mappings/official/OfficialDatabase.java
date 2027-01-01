@@ -1,17 +1,5 @@
 package com.tterrag.k9.mappings.official;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-
 import com.beust.jcommander.internal.Lists;
 import com.tterrag.k9.mappings.AbstractMappingDatabase;
 import com.tterrag.k9.mappings.Mapping;
@@ -19,6 +7,13 @@ import com.tterrag.k9.mappings.MappingType;
 import com.tterrag.k9.mappings.NoSuchVersionException;
 import com.tterrag.k9.mappings.mcp.McpMapping;
 import com.tterrag.k9.mappings.srg.SrgDatabase;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class OfficialDatabase extends AbstractMappingDatabase<OfficialMapping> {
     private final FastSrgDatabase srgs;
@@ -115,15 +110,35 @@ public class OfficialDatabase extends AbstractMappingDatabase<OfficialMapping> {
     // Copied from SrgUtils in InternalUtils#toDesc
     private static String toDesc(String type) {
         if (type.endsWith("[]")) return "[" + toDesc(type.substring(0, type.length() - 2));
-        if (type.equals("int")) return "I";
-        if (type.equals("void")) return "V";
-        if (type.equals("boolean")) return "Z";
-        if (type.equals("byte")) return "B";
-        if (type.equals("char")) return "C";
-        if (type.equals("short")) return "S";
-        if (type.equals("double")) return "D";
-        if (type.equals("float")) return "F";
-        if (type.equals("long")) return "J";
+        switch (type) {
+            case "int" -> {
+                return "I";
+            }
+            case "void" -> {
+                return "V";
+            }
+            case "boolean" -> {
+                return "Z";
+            }
+            case "byte" -> {
+                return "B";
+            }
+            case "char" -> {
+                return "C";
+            }
+            case "short" -> {
+                return "S";
+            }
+            case "double" -> {
+                return "D";
+            }
+            case "float" -> {
+                return "F";
+            }
+            case "long" -> {
+                return "J";
+            }
+        }
         if (type.contains("/")) return "L" + type + ";";
         throw new RuntimeException("Invalid toDesc input: " + type);
     }

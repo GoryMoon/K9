@@ -1,16 +1,10 @@
 package com.tterrag.k9.mappings;
 
-import java.lang.reflect.Type;
-
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonDeserializationContext;
-import com.google.gson.JsonDeserializer;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParseException;
+import com.google.gson.*;
 import com.tterrag.k9.util.annotation.Nullable;
-
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+
+import java.lang.reflect.Type;
 
 public class DeserializeIntArrayList implements JsonDeserializer<IntArrayList> {
 

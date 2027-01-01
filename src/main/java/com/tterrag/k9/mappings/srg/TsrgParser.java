@@ -1,5 +1,15 @@
 package com.tterrag.k9.mappings.srg;
 
+import com.google.common.collect.Sets;
+import com.tterrag.k9.mappings.MappingType;
+import com.tterrag.k9.mappings.NameType;
+import com.tterrag.k9.mappings.Parser;
+import com.tterrag.k9.mappings.SignatureHelper;
+import com.tterrag.k9.util.annotation.NonNull;
+import com.tterrag.k9.util.annotation.Nullable;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.io.IOUtils;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -8,19 +18,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-
-import org.apache.commons.io.IOUtils;
-
-
-import com.google.common.collect.Sets;
-import com.tterrag.k9.mappings.MappingType;
-import com.tterrag.k9.mappings.NameType;
-import com.tterrag.k9.mappings.Parser;
-import com.tterrag.k9.mappings.SignatureHelper;
-import com.tterrag.k9.util.annotation.NonNull;
-import com.tterrag.k9.util.annotation.Nullable;
-
-import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class TsrgParser implements Parser<ZipFile, SrgMapping> {
@@ -87,7 +84,7 @@ public class TsrgParser implements Parser<ZipFile, SrgMapping> {
             } else {
                 if (line.trim().equals("static")) {
                     // Mark the previous method mapping as static
-                    ret.get(ret.size() - 1).setStatic(true);
+                    ret.getLast().setStatic(true);
                 }
                 // NO-OP (params)
                 continue;

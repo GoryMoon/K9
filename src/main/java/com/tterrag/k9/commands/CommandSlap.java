@@ -1,26 +1,21 @@
 package com.tterrag.k9.commands;
 
+import com.google.common.collect.Lists;
+import com.google.gson.reflect.TypeToken;
+import com.tterrag.k9.commands.api.*;
+import com.tterrag.k9.util.ListMessageBuilder;
+import com.tterrag.k9.util.Monos;
+import com.tterrag.k9.util.Requirements;
+import com.tterrag.k9.util.Requirements.RequiredType;
+import discord4j.rest.util.Permission;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
-
-import com.google.common.collect.Lists;
-import com.google.gson.reflect.TypeToken;
-import com.tterrag.k9.commands.api.Argument;
-import com.tterrag.k9.commands.api.Command;
-import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.commands.api.CommandPersisted;
-import com.tterrag.k9.commands.api.Flag;
-import com.tterrag.k9.util.ListMessageBuilder;
-import com.tterrag.k9.util.Monos;
-import com.tterrag.k9.util.Requirements;
-import com.tterrag.k9.util.Requirements.RequiredType;
-
-import discord4j.rest.util.Permission;
-import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 
 @Command
 public class CommandSlap extends CommandPersisted<CopyOnWriteArrayList<String>> {
@@ -51,7 +46,8 @@ public class CommandSlap extends CommandPersisted<CopyOnWriteArrayList<String>> 
     
     @Override
     public TypeToken<CopyOnWriteArrayList<String>> getDataType() {
-        return new TypeToken<CopyOnWriteArrayList<String>>(){};
+        return new TypeToken<>() {
+        };
     }
     
     @Override
@@ -97,7 +93,7 @@ public class CommandSlap extends CommandPersisted<CopyOnWriteArrayList<String>> 
                     boolean nou = target.equalsIgnoreCase(t.getT1()) || t.getT2();
                     StringBuilder builder = new StringBuilder(nou ? target : t.getT3());
                     List<String> suffixes = storage.get(ctx).orElse(DEFAULTS);
-                    builder.append(" slapped ").append(nou ? t.getT3() : target).append(" " + suffixes.get(rand.nextInt(suffixes.size())));
+                    builder.append(" slapped ").append(nou ? t.getT3() : target).append(" ").append(suffixes.get(rand.nextInt(suffixes.size())));
                     return ctx.reply(builder.toString());
                 });
     }

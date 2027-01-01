@@ -1,44 +1,32 @@
 package com.tterrag.k9.mappings.mcp;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.stream.Collectors;
-import java.util.zip.ZipFile;
-
-import com.tterrag.k9.mappings.srg.SrgDatabase;
-import com.tterrag.k9.mappings.srg.SrgMapping;
-import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang3.ArrayUtils;
+import clojure.asm.Type;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
-import com.tterrag.k9.mappings.AbstractMappingDatabase;
-import com.tterrag.k9.mappings.Mapping;
-import com.tterrag.k9.mappings.MappingDatabase;
-import com.tterrag.k9.mappings.MappingType;
-import com.tterrag.k9.mappings.NameType;
-import com.tterrag.k9.mappings.NoSuchVersionException;
-import com.tterrag.k9.mappings.ParamMapping;
+import com.tterrag.k9.mappings.*;
 import com.tterrag.k9.mappings.mcp.McpMapping.Side;
+import com.tterrag.k9.mappings.srg.SrgDatabase;
+import com.tterrag.k9.mappings.srg.SrgMapping;
 import com.tterrag.k9.util.NullHelper;
 import com.tterrag.k9.util.Patterns;
 import com.tterrag.k9.util.annotation.NonNull;
 import com.tterrag.k9.util.annotation.Nullable;
-import clojure.asm.Type;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Value;
 import lombok.experimental.Delegate;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.ArrayUtils;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Paths;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.stream.Collectors;
+import java.util.zip.ZipFile;
 
 @Slf4j
 public class McpDatabase extends OverrideRemovingDatabase<McpMapping> {
@@ -63,13 +51,13 @@ public class McpDatabase extends OverrideRemovingDatabase<McpMapping> {
 
         private final Type type;
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         private final String comment;
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         private final Side side;
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         private final int index;
 
         public McpParamMapping(IntermediateMapping method, Mapping parent, int paramID, String comment, Side side) {
@@ -79,7 +67,7 @@ public class McpDatabase extends OverrideRemovingDatabase<McpMapping> {
         public static Type findType(IntermediateMapping method, int param) {
             if (!method.isStatic()) {
                 if (param == 0) {
-                    log.error("Cannot use param 0 for non-static method: " + method + "  param: " + param);
+                    log.error("Cannot use param 0 for non-static method: {}  param: {}", method, param);
                     return Type.LONG_TYPE;
                 }
                 param--; // "this" counts as param 0 
@@ -94,7 +82,7 @@ public class McpDatabase extends OverrideRemovingDatabase<McpMapping> {
                 }
             }
             if (param >= args.size()) {
-                log.error("Could not find type name. Method: " + method + "  param: " + param);
+                log.error("Could not find type name. Method: {}  param: {}", method, param);
                 return Type.BOOLEAN_TYPE;
             }
             return args.get(param);
@@ -125,20 +113,20 @@ public class McpDatabase extends OverrideRemovingDatabase<McpMapping> {
     @Value
     private static class CsvMapping implements McpMapping {
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         MappingType type;
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         String original = "☃";
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         @Nullable
         String intermediate, name;
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         String comment;
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         Side side;
     }
 
@@ -162,7 +150,7 @@ public class McpDatabase extends OverrideRemovingDatabase<McpMapping> {
             MappingDatabase<CsvMapping> tempDb = new AbstractMappingDatabase<>(getMinecraftVersion()) {
 
                 @Override
-                protected List<CsvMapping> parseMappings() throws NoSuchVersionException, IOException {
+                protected List<CsvMapping> parseMappings() throws NoSuchVersionException {
                     return NullHelper.notnullJ(Arrays.stream(MappingType.values())
                             .filter(type -> type.getCsvName() != null)
                             .flatMap(type -> {
@@ -173,7 +161,7 @@ public class McpDatabase extends OverrideRemovingDatabase<McpMapping> {
                                     throw new RuntimeException(e);
                                 }
 
-                                lines.remove(0); // Remove header line
+                                lines.removeFirst(); // Remove header line
 
                                 return lines.stream()
                                         .map(line -> {
@@ -192,7 +180,7 @@ public class McpDatabase extends OverrideRemovingDatabase<McpMapping> {
                 Collection<SrgMapping> byType = srgs.lookup(NameType.INTERMEDIATE, type);
                 for (SrgMapping srg : byType) {
                     McpMapping mapping;
-                    Optional<@NonNull CsvMapping> csv = tempDb.lookup(NameType.INTERMEDIATE, type, srg.getIntermediate()).stream().sorted(Comparator.comparingInt(m -> m.getIntermediate().length())).findFirst();
+                    Optional<@NonNull CsvMapping> csv = tempDb.lookup(NameType.INTERMEDIATE, type, srg.getIntermediate()).stream().min(Comparator.comparingInt(m -> m.getIntermediate().length()));
                     mapping = new McpMapping.Impl(this, type, srg.getOriginal(), srg.getIntermediate(), csv.map(CsvMapping::getName).orElse(null), srg.getDesc(), srg.getOwner(), srg.isStatic(), csv.map(CsvMapping::getComment).orElse(""), csv.map(CsvMapping::getSide).orElse(Side.BOTH));
                     addMapping(mapping);
                 }

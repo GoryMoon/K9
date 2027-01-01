@@ -1,10 +1,10 @@
 package com.tterrag.k9.trick;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @FunctionalInterface
 public interface TrickType {

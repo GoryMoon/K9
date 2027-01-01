@@ -1,14 +1,13 @@
 package com.tterrag.k9.util;
 
-import java.util.function.BiFunction;
-import java.util.function.Function;
-
 import org.reactivestreams.Publisher;
-
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.GroupedFlux;
 import reactor.core.publisher.Mono;
 import reactor.util.function.Tuple2;
+
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 public class Fluxes {
     

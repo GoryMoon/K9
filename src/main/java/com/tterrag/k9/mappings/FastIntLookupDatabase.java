@@ -1,13 +1,9 @@
 package com.tterrag.k9.mappings;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.OptionalInt;
-
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+
+import java.util.*;
 
 public abstract class FastIntLookupDatabase<T extends Mapping> extends AbstractMappingDatabase<T> {
 
@@ -29,7 +25,7 @@ public abstract class FastIntLookupDatabase<T extends Mapping> extends AbstractM
         String[] byUnderscores = name.split("_");
         try {
             return OptionalInt.of(Integer.parseInt(byUnderscores.length > 1 ? byUnderscores[1] : name));
-        } catch (NumberFormatException e) {}
+        } catch (NumberFormatException ignored) {}
         return OptionalInt.empty();
     }
     

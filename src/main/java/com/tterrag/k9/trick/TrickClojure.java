@@ -4,7 +4,6 @@ import com.tterrag.k9.commands.CommandClojure;
 import com.tterrag.k9.commands.api.CommandContext;
 import com.tterrag.k9.commands.api.CommandException;
 import com.tterrag.k9.util.BakedMessage;
-
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Mono;
 

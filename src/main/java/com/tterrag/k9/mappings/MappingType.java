@@ -1,7 +1,6 @@
 package com.tterrag.k9.mappings;
 
 import com.tterrag.k9.util.annotation.Nullable;
-
 import lombok.Getter;
 
 @Getter
@@ -17,7 +16,7 @@ public enum MappingType {
     private final @Nullable String csvName;
     private final @Nullable MappingType parent;
     
-    private MappingType(char key, @Nullable String srgKey, @Nullable String csvName, @Nullable MappingType parent) {
+    MappingType(char key, @Nullable String srgKey, @Nullable String csvName, @Nullable MappingType parent) {
         this.key = key;
         this.srgKey = srgKey;
         this.csvName = csvName;

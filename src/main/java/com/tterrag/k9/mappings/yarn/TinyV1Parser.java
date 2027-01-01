@@ -1,5 +1,14 @@
 package com.tterrag.k9.mappings.yarn;
 
+import com.google.common.collect.ImmutableMap;
+import com.tterrag.k9.mappings.MappingType;
+import com.tterrag.k9.mappings.NameType;
+import com.tterrag.k9.mappings.Parser;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.io.IOUtils;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -9,17 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
-
-import org.apache.commons.io.IOUtils;
-
-import com.google.common.collect.ImmutableMap;
-import com.tterrag.k9.mappings.MappingType;
-import com.tterrag.k9.mappings.NameType;
-import com.tterrag.k9.mappings.Parser;
-
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntList;
-import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class TinyV1Parser implements Parser<File, TinyMapping> {

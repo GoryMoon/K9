@@ -1,18 +1,5 @@
 package com.tterrag.k9.commands.api;
 
-import java.io.File;
-import java.nio.file.Paths;
-import java.time.Duration;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
@@ -25,11 +12,12 @@ import com.tterrag.k9.commands.CommandControl;
 import com.tterrag.k9.commands.CommandControl.ControlData;
 import com.tterrag.k9.util.NullHelper;
 import com.tterrag.k9.util.Patterns;
+import com.tterrag.k9.util.annotation.NonNull;
 import com.tterrag.k9.util.annotation.Nullable;
-
 import discord4j.common.util.Snowflake;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.domain.message.MessageCreateEvent;
+import discord4j.core.object.entity.Message;
 import discord4j.core.object.entity.User;
 import discord4j.rest.http.client.ClientException;
 import lombok.SneakyThrows;
@@ -38,7 +26,15 @@ import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
-import reactor.util.annotation.NonNull;
+
+import java.io.File;
+import java.nio.file.Paths;
+import java.time.Duration;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Slf4j
 public class CommandRegistrar {
@@ -59,7 +55,7 @@ public class CommandRegistrar {
     
     private boolean finishedDefaultSlurp;
     private boolean locked;
-    private AtomicBoolean shutdown = new AtomicBoolean(false);
+    private final AtomicBoolean shutdown = new AtomicBoolean(false);
     
     private Disposable autoSaveSubscriber;
     
@@ -77,11 +73,11 @@ public class CommandRegistrar {
         
         CommandContext ctx = new CommandContext(k9, evt);
         
-        if (!command.requirements().matches(ctx).block()) {
+        if (Boolean.FALSE.equals(command.requirements().matches(ctx).block())) {
             return evt.getMessage().getChannel()
                     .flatMap(c -> c.createMessage("You do not have permission to use this command!"))
                     .delayElement(Duration.ofSeconds(5))
-                    .flatMap(m -> m.delete())
+                    .flatMap(Message::delete)
                     .thenReturn(command);
         }
         
@@ -191,7 +187,7 @@ public class CommandRegistrar {
     }
 
     @SneakyThrows
-    public void slurpCommands(@NonNull String packagename) {
+    public void slurpCommands(String packagename) {
         if (locked) {
             throw new IllegalStateException("Cannot slurp commands in locked registrar.");
         }
@@ -206,7 +202,7 @@ public class CommandRegistrar {
                 Class<?> c = foo.load();
                 if (c.isAnnotationPresent(Command.class)) {
                     log.info("Found annotation command: {}", c.getName());
-                    registerCommand((ICommand) c.newInstance());
+                    registerCommand((ICommand) c.getDeclaredConstructor().newInstance());
                 }
             }
         }

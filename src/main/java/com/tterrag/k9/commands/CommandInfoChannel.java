@@ -1,31 +1,27 @@
 package com.tterrag.k9.commands;
 
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.LinkedList;
-import java.util.concurrent.TimeoutException;
-import java.util.function.Function;
-
-import com.tterrag.k9.commands.api.Argument;
-import com.tterrag.k9.commands.api.Command;
-import com.tterrag.k9.commands.api.CommandBase;
-import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.commands.api.Flag;
+import com.tterrag.k9.commands.api.*;
 import com.tterrag.k9.util.BakedMessage;
 import com.tterrag.k9.util.Fluxes;
 import com.tterrag.k9.util.Monos;
 import com.tterrag.k9.util.Requirements;
 import com.tterrag.k9.util.Requirements.RequiredType;
 import com.tterrag.k9.util.annotation.Nullable;
+import discord4j.common.util.Snowflake;
 import discord4j.core.object.entity.Message;
 import discord4j.rest.util.Permission;
-import discord4j.common.util.Snowflake;
 import lombok.With;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.netty.http.client.HttpClient;
 import reactor.netty.http.client.HttpClient.ResponseReceiver;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedList;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 
 @Command
 public class CommandInfoChannel extends CommandBase {
@@ -34,7 +30,6 @@ public class CommandInfoChannel extends CommandBase {
         TEXT,
         EMBED,
         SEND,
-        ;
     }
 
     @With

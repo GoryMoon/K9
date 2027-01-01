@@ -1,18 +1,17 @@
 package com.tterrag.k9.commands;
 
-import java.util.Random;
-import java.util.stream.Collectors;
-
 import com.tterrag.k9.commands.api.Command;
 import com.tterrag.k9.commands.api.CommandBase;
 import com.tterrag.k9.commands.api.CommandContext;
 import com.tterrag.k9.listeners.CommandListener;
-
 import discord4j.common.util.Snowflake;
 import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.rest.util.Color;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.util.Random;
+import java.util.stream.Collectors;
 
 @Command
 public class CommandCommands extends CommandBase {

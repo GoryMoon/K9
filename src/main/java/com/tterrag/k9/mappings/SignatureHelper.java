@@ -1,10 +1,8 @@
 package com.tterrag.k9.mappings;
 
+import clojure.asm.Type;
 import com.google.common.base.Strings;
 import com.tterrag.k9.util.Patterns;
-import com.tterrag.k9.util.annotation.NonNull;
-
-import clojure.asm.Type;
 
 public class SignatureHelper {
     
@@ -29,7 +27,7 @@ public class SignatureHelper {
         }
         if (type.getSort() == Type.OBJECT) {
             String name = type.getInternalName();
-            T match = null;
+            T match;
             if (Patterns.NOTCH_PARAM.matcher(name).matches()) {
                 match = db.lookupExact(NameType.ORIGINAL, MappingType.CLASS, name).stream().filter(m -> m.getOriginal().equals(name)).findFirst().orElse(null);
             } else {

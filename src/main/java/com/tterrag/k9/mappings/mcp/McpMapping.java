@@ -1,23 +1,17 @@
 package com.tterrag.k9.mappings.mcp;
 
-import java.util.EnumMap;
-import java.util.Map;
-
+import clojure.asm.Type;
 import com.google.common.base.Strings;
-import com.tterrag.k9.mappings.CommentedMapping;
-import com.tterrag.k9.mappings.Mapping;
-import com.tterrag.k9.mappings.MappingDatabase;
-import com.tterrag.k9.mappings.MappingType;
-import com.tterrag.k9.mappings.NameType;
-import com.tterrag.k9.mappings.SignatureHelper;
+import com.tterrag.k9.mappings.*;
 import com.tterrag.k9.util.annotation.NonNull;
 import com.tterrag.k9.util.annotation.Nullable;
-
-import clojure.asm.Type;
 import lombok.Getter;
 import lombok.ToString;
 import lombok.Value;
 import lombok.experimental.NonFinal;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 public interface McpMapping extends IntermediateMapping, CommentedMapping {
 
@@ -39,14 +33,14 @@ public interface McpMapping extends IntermediateMapping, CommentedMapping {
         StringBuilder builder = new StringBuilder();
         String mcp = getName();
         builder.append("\n");
-        builder.append("**MC " + mcver + ": " + (getOwner() == null ? "" : getOwner() + ".") + (mcp == null ? getIntermediate().replace("_", "\\_") : mcp) + "**\n");
-        builder.append("__Name__: `" + getOriginal() + "` => `" + getIntermediate() + (mcp == null ? "`\n" : "` => `" + getName() + "`\n"));
+        builder.append("**MC ").append(mcver).append(": ").append(getOwner() == null ? "" : getOwner() + ".").append(mcp == null ? getIntermediate().replace("_", "\\_") : mcp).append("**\n");
+        builder.append("__Name__: `").append(getOriginal()).append("` => `").append(getIntermediate()).append(mcp == null ? "`\n" : "` => `" + getName() + "`\n");
 
         String comment = getComment();
-        builder.append("__Comment__: `" + (comment.isEmpty() ? "None" : getComment()) + "`\n");
+        builder.append("__Comment__: `").append(comment.isEmpty() ? "None" : getComment()).append("`\n");
 
         Side side = getSide();
-        builder.append("__Side__: `" + side + "`");
+        builder.append("__Side__: `").append(side).append("`");
 
         if (getType() != MappingType.PARAM) {
             builder.append("\n__AT__: `public ").append(Strings.nullToEmpty(getOwner()).replace('/', '.'));
@@ -83,26 +77,26 @@ public interface McpMapping extends IntermediateMapping, CommentedMapping {
         @ToString.Exclude
         transient MappingDatabase<? extends @NonNull McpMapping> db;
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         MappingType type;
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         String original, intermediate;
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         @Nullable
         String name;
 
         @Nullable
         String desc, owner;
         
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         boolean isStatic;
 
         @Getter(onMethod = @__({ @Override, @Nullable }))
         String comment;
 
-        @Getter(onMethod = @__(@Override))
+        @Getter(onMethod_ = {@Override})
         Side side;
         
         @ToString.Exclude

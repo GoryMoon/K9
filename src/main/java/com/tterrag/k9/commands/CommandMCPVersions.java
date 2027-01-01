@@ -1,13 +1,8 @@
 package com.tterrag.k9.commands;
 
-import com.tterrag.k9.commands.api.Argument;
-import com.tterrag.k9.commands.api.Command;
-import com.tterrag.k9.commands.api.CommandBase;
-import com.tterrag.k9.commands.api.CommandContext;
-import com.tterrag.k9.commands.api.ReadyContext;
+import com.tterrag.k9.commands.api.*;
 import com.tterrag.k9.mappings.mcp.McpDownloader;
 import com.tterrag.k9.util.Monos;
-
 import discord4j.common.util.Snowflake;
 import discord4j.core.spec.EmbedCreateSpec;
 import discord4j.rest.util.Color;

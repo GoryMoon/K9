@@ -1,26 +1,20 @@
 package com.tterrag.k9.util;
 
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Locale;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import org.apache.commons.lang3.StringUtils;
-
 import com.google.common.base.Joiner;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.MultimapBuilder;
 import com.tterrag.k9.commands.api.CommandContext;
 import com.tterrag.k9.util.annotation.NonNull;
 import com.tterrag.k9.util.annotation.NonNullFields;
-
 import discord4j.core.object.entity.Member;
 import discord4j.core.object.entity.channel.GuildChannel;
 import discord4j.rest.util.Permission;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import reactor.core.publisher.Mono;
+
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class Requirements {
     
@@ -109,7 +103,7 @@ public class Requirements {
                     sb.append(type).append(": ").append(Joiner.on(", ").join(perms)).append("\n");
                 }
             }
-            if (sb.length() > 0) {
+            if (!sb.isEmpty()) {
                 return sb.toString();
             }
         }

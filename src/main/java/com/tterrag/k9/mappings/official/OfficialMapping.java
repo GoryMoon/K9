@@ -1,9 +1,6 @@
 package com.tterrag.k9.mappings.official;
 
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.Optional;
-
+import clojure.asm.Type;
 import com.google.common.base.Objects;
 import com.google.common.base.Strings;
 import com.tterrag.k9.mappings.Mapping;
@@ -12,17 +9,12 @@ import com.tterrag.k9.mappings.NameType;
 import com.tterrag.k9.mappings.SignatureHelper;
 import com.tterrag.k9.mappings.mcp.McpMapping;
 import com.tterrag.k9.util.annotation.Nullable;
-
-import clojure.asm.Type;
-import lombok.AccessLevel;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
-import lombok.Value;
+import lombok.*;
 import lombok.experimental.NonFinal;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Optional;
 
 @Value
 @RequiredArgsConstructor
@@ -32,34 +24,38 @@ public class OfficialMapping implements Mapping {
     private static final SignatureHelper sigHelper = new SignatureHelper();
 
     @ToString.Exclude
-    private final FastSrgDatabase srgs;
+    FastSrgDatabase srgs;
     @ToString.Exclude
-    private final OfficialDatabase db;
+    OfficialDatabase db;
 
     @Setter(AccessLevel.PACKAGE)
     @NonFinal
     @NonNull
-    private McpMapping.Side side;
+    McpMapping.Side side;
 
-    @Getter(onMethod = @__(@Override))
-    private final MappingType type;
+    @Getter(onMethod_ = {@Override})
+    MappingType type;
 
-    private final Mapping owner;
+    Mapping owner;
 
-    @Getter(onMethod = @__(@Override))
-    private final String desc;
+    @Getter(onMethod_ = {@Override})
+    String desc;
 
-    private final String parameters, returnType;
+    String parameters, returnType;
 
-    @Getter(onMethod = @__(@Override))
-    private final String original, name, memberClass;
+    @Getter(onMethod_ = {@Override})
+    String original;
+
+    @Getter(onMethod_ = {@Override})
+    @Nullable
+    String name, memberClass;
 
     @ToString.Exclude
     @Getter(AccessLevel.NONE)
-    private final Map<NameType, String> mappedDesc = new EnumMap<>(NameType.class);
+    Map<NameType, String> mappedDesc = new EnumMap<>(NameType.class);
 
     @NonFinal
-    private String intermediate = null;
+    String intermediate = null;
 
     @Override
     public String formatMessage(String mcver) {
@@ -133,6 +129,7 @@ public class OfficialMapping implements Mapping {
     }
 
     @Override
+    @Nullable
     public String getDesc(NameType name) {
         return mappedDesc.computeIfAbsent(name, t -> desc == null ? null : desc.contains("(") ? sigHelper.mapSignature(t, desc, this, db) : mapType(t, desc));
     }
@@ -146,8 +143,8 @@ public class OfficialMapping implements Mapping {
             if (srgs == null) {
                 intermediate = "";
             } else if (type == MappingType.CLASS) {
-                intermediate = Optional.ofNullable(srgs.getClassMapping(original)).map(Mapping::getIntermediate).orElse("");
-                if (intermediate != null && intermediate.startsWith("net/minecraft/src/C_")) {
+                intermediate = Optional.of(srgs.getClassMapping(original)).map(Mapping::getIntermediate).orElse("");
+                if (!intermediate.isEmpty() && intermediate.startsWith("net/minecraft/src/C_")) {
                     // SRG classnames are purely used to make exports not contain mojmaps.
                     // Remap to mojmap classnames here.
                     intermediate = name;

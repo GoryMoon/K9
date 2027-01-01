@@ -1,11 +1,11 @@
 package com.tterrag.k9.mappings.mcp;
 
-import java.util.Optional;
-
 import com.google.common.collect.Multimap;
 import com.tterrag.k9.mappings.FastIntLookupDatabase;
 import com.tterrag.k9.mappings.Mapping;
 import com.tterrag.k9.mappings.NameType;
+
+import java.util.Optional;
 
 public abstract class OverrideRemovingDatabase<T extends Mapping> extends FastIntLookupDatabase<T> {
     
