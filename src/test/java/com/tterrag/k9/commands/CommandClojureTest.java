@@ -16,6 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.StringWriter;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
@@ -153,6 +154,7 @@ class CommandClojureTest {
             "(java.io.File. \"build.gradle\")",
             "(slurp \"build.gradle\")",
             "(future 1)",
+            "(java.net.URL. \"https://example.com\")",
             "(.getDeclaredMethods (.getClass \"a\"))"
     })
     void sandboxBlocksUnsafeCalls(String expr) {
@@ -181,6 +183,69 @@ class CommandClojureTest {
         String printed = out.toString();
         assertTrue(printed.contains("..."), "Expected bounded print output, got: " + printed);
         assertTrue(printed.length() < 2000, "Output unexpectedly large: " + printed.length());
+    }
+
+    @Test
+    void betweenifyTrickWorks() throws Exception {
+        String trick = "(fn [a] (let [ split (str/split a (re-pattern \"\\\\s+\")) emotes (repeatedly (fn [] (rand-nth [\" <:wight:386528662033530883> \" \" <:spitty_boi:514854122693066766> \"]))) ] (str (apply str (interleave emotes split)) (first emotes))))";
+        ExecutionResult res = evalOk(trick, false, Collections.emptyMap(), new StringWriter(), "hello world");
+        assertInstanceOf(String.class, res.result());
+        String s = (String) res.result();
+        assertTrue(s.contains("hello") && s.contains("world"), "Expected words preserved, got: " + s);
+        assertTrue(s.contains("<:wight:") || s.contains("<:spitty_boi:"), "Expected emotes interleaved, got: " + s);
+    }
+
+    @Test
+    void meTrickDateTimeFormatterAndEmbedWork() throws Exception {
+        String trick = "(fn [] (let [u *author*\n"
+                + "      presence (u :presence)\n"
+                + "      pcolor ({\"ONLINE\" [110, 242, 77] \"IDLE\" [237, 207, 61] \"DND\" [209, 50, 52] \"OFFLINE\" [178, 178, 178]} (presence :status)) ]\n"
+                + "    (as->\n"
+                + "      (embed-create (u :nick) (str \"Joined: \" (-> (java.time.format.DateTimeFormatter/ofPattern \"yyyy-MM-dd HH\\\\:mm\\\\:ss\") (.withZone java.time.ZoneOffset/UTC) (.format (u :joined))))) $\n"
+                + "      (embed-thumb $ (u :avatar))\n"
+                + "      (apply embed-color $ pcolor)\n"
+                + "      (embed-field $ (str/capitalize (presence :activity)) (or (presence :text) \"Nothing\") true)\n"
+                + "      (if (= \"STREAMING\" (presence :activity)) (embed-field $ \"Stream Link\" (presence :streamurl) true) $)\n"
+                + "      (if (> (count (u :roles)) 1) (embed-field $ \"Roles:\" (->> u :roles (map *roles*) (map :id) (filter (fn [id] (not= id (*guild* :id)))) (map (fn [id] (str \"<@&\" id \"> (ID: \" id \")\"))) (str/join \"\\n\")) false) $))))";
+
+        Instant joined = Instant.parse("2024-03-15T12:34:56Z");
+        Object presence = Clojure.read("{:status \"ONLINE\" :activity \"PLAYING\" :text \"Minecraft\"}");
+        Object author = Clojure.var("clojure.core", "assoc").invoke(
+                Clojure.read("{:nick \"Alice\" :avatar \"https://example.com/a.png\" :roles [1 2]}"),
+                Clojure.read(":joined"), joined,
+                Clojure.read(":presence"), presence);
+        Object roles = Clojure.read("{1 {:id 1} 2 {:id 2}}");
+        Object guild = Clojure.read("{:id 1}");
+
+        ExecutionResult res = evalOk(trick, false,
+                Map.of("*author*", author, "*roles*", roles, "*guild*", guild),
+                new StringWriter());
+        assertInstanceOf(EmbedCreator.EmbedBuilder.class, res.result());
+        EmbedCreateSpec spec = ((EmbedCreator.EmbedBuilder) res.result()).build().get().build();
+
+        assertEquals("Alice", spec.title().get());
+        assertEquals("Joined: 2024-03-15 12\\:34\\:56", spec.description().get());
+        assertEquals(Color.of(110, 242, 77), spec.color().get());
+        assertEquals("https://example.com/a.png", spec.thumbnail().get());
+        assertEquals(2, spec.fields().size());
+        assertEquals("Playing", spec.fields().get(0).name());
+        assertEquals("Minecraft", spec.fields().get(0).value());
+        assertEquals("Roles:", spec.fields().get(1).name());
+        assertEquals("<@&2> (ID: 2)", spec.fields().get(1).value());
+    }
+
+    @Test
+    void allowlistedUtilityClassesWork() throws Exception {
+        assertEquals("a+b%26c",
+                evalOk("(java.net.URLEncoder/encode \"a b&c\" java.nio.charset.StandardCharsets/UTF_8)").result());
+        assertEquals(3L,
+                evalOk("(.between java.time.temporal.ChronoUnit/DAYS (java.time.LocalDate/of 2025 1 1) (java.time.LocalDate/of 2025 1 4))").result());
+        assertEquals("aGVsbG8=",
+                evalOk("(.encodeToString (java.util.Base64/getEncoder) (.getBytes \"hello\" java.nio.charset.StandardCharsets/UTF_8))").result());
+        assertEquals(0xFF0080L,
+                evalOk("(bit-and (.getRGB (java.awt.Color/decode \"#ff0080\")) 0xFFFFFF)").result());
+        assertEquals("ff",
+                evalOk("(.toString (java.math.BigInteger. \"255\") 16)").result());
     }
 
     @Test
